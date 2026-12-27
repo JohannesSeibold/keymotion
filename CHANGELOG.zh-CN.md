@@ -8,10 +8,14 @@
 
 ## [未发布]
 
+## [1.4.1] - 2026-12-28
+
+Keymotion 现在能按名称认出黑爵、狼蛛、EPOMAKER、Womier 等众多品牌的数百款键盘，按每款键盘的屏幕尺寸制作图片；如果键盘没有说明自己的名称，你可以从示意图中选出它。
+
 ### 新增
 
 - **选择你的键盘：** 有些键盘只自称“Gaming Keyboard”，或与另一款同名。如果 Keymotion 知道可能是哪几款，就会显示它们的示意图：选出你的键盘，按它提示的键，选择就会保存在这台电脑上。
-- **按名称识别数百款键盘：** 厂商自己的软件会描述它所支持的键盘。Keymotion 根据这些描述，新认识了约 870 款键盘，能显示名称以及各自的按键、屏幕和旋钮。这些键盘还没有人用 Keymotion 试过，所以一开始全部锁定，由测试向导一步步打开。磁轴键盘暂不提供按键设置和宏。
+- **按名称识别数百款键盘：** 厂商自己的软件会描述它所支持的键盘。Keymotion 根据这些描述，又认识了 750 多个键盘名称，并能显示各自的按键、屏幕和旋钮。这些键盘还没有人用 Keymotion 试过，所以一开始全部锁定，由测试向导一步步打开。磁轴键盘暂不提供按键设置和宏。
 - **适配各种屏幕尺寸的图片：** 图片、视频、文字和幻灯片现在会按你的键盘屏幕制作，不再只限 240×135。为其他尺寸制作的图片绝不会被发送。实时卡片仍需要 240×135 的屏幕。
 - **更多键盘可以使用灯效：** 许多品牌出售的键盘内部工作方式相同。当 Keymotion 发现这样一把还不了解详情的键盘时，你可以通过简短的测试向导试用它的内置灯效；如果键盘有屏幕，还可以校准时钟。在你开始之前，不会向键盘发送任何内容，也不会改动你的按键和宏。其他功能请使用同一张卡片上的**发送信息**。
 
@@ -286,7 +290,8 @@ Keymotion 换上了 Windows 11 风格的新外观，还带来了新工具：音�
 - **屏幕**：以“…”结尾的歌曲、会议或提醒标题，不再以最小字号绘制。
 - **安装程序**：从 GitHub 在已安装的副本上再次安装 Keymotion 时，不会再关闭**开机时启动 Keymotion**。
 
-[未发布]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.0...develop
+[未发布]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
 [1.3.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.0
