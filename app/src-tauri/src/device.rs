@@ -914,7 +914,10 @@ fn day_notes(
 ) -> DayNotes {
     use crate::usage::tally::Keyboard;
     // A paired Bluetooth keyboard that is away is listed but not in use.
-    let keyboard = if infos.iter().any(KeyboardInfo::present) {
+    // One driven by its command family alone isn't known: it is among the
+    // unsupported ones, and counted there.
+    let family = |model_id: &str| model_id.starts_with(kb_devices::family::ID_PREFIX);
+    let keyboard = if infos.iter().any(|i| i.present() && !family(&i.model_id)) {
         Keyboard::Known
     } else if !unsupported.is_empty() {
         Keyboard::Unknown
@@ -923,7 +926,7 @@ fn day_notes(
     };
     let table = crate::recognition::current();
     let mut seen = Vec::new();
-    for k in detected {
+    for k in detected.iter().filter(|k| !family(&k.model.id)) {
         let kind = match k.connection {
             ConnectionKind::Usb => match crate::trial::standing(k.model, k.mode, k.firmware) {
                 crate::trial::Standing::Verified => "known",
@@ -2759,6 +2762,11 @@ impl Actor {
         if self.command_path.is_none() {
             return;
         }
+        // Without the key layout there is nothing to show the colours on,
+        // and a keyboard nobody has tried is not asked on its own.
+        if self.usb.as_ref().is_some_and(|u| u.model.geometry.is_none()) {
+            return;
+        }
         // An "AA" keyboard that left its device information unanswered, or
         // in its quiet time after a cut upload, is not asked four times a
         // second; its background read asks at its own pace.
@@ -3136,6 +3144,7 @@ impl Actor {
             name: k.name().map(str::to_string),
             firmware: kb_devices::firmware_text(k.release),
             receiver: crate::catch::looks_like_receiver(k),
+            family: k.family,
             ajazz: maker_ajazz.unwrap_or(ajazz_name.is_some() || crate::catch::named_ajazz(k)),
             ajazz_name,
             aa_shaped: crate::catch::aa_shaped(k, &descriptors),
