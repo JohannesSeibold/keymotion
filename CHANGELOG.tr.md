@@ -12,6 +12,79 @@ ilgilendiren bir değişiklik bunu belirtir.
 
 ## [Yayımlanmamış]
 
+## [1.4.1] - 2026-12-28
+
+Keymotion artık AJAZZ, AULA, EPOMAKER, Womier ve daha birçok markanın yüzlerce klavyesini adıyla tanıyor, görselleri her klavyenin kendi ekran boyutuna göre hazırlıyor, adını söylemeyen klavyeyi de çizimlerden seçtiriyor.
+
+### Eklendi
+
+- **Klavyenizi siz seçin:** bazı klavyeler kendini yalnız "Gaming Keyboard"
+  diye tanıtır ya da adını başka bir klavyeyle paylaşır. Keymotion hangileri
+  olabileceğini biliyorsa çizimlerini gösterir: sizinkini seçin, istediği
+  tuşlara basın; seçiminiz bu bilgisayarda hatırlanır.
+- **Yüzlerce klavye adıyla tanınıyor:** üreticilerin kendi yazılımları,
+  çalıştıkları klavyeleri tanımlar. Keymotion bu tanımlardan 750'den fazla yeni
+  adı tanıyor, her birini kendi tuşlarının, ekranının ve topuzunun çizimiyle gösteriyor. Bunları Keymotion'la
+  henüz kimse denemedi; bu yüzden her şey kilitli başlar ve deneme rehberi
+  adım adım açar. Manyetik tuşlu klavyelerde tuş atama ve makro şimdilik yok.
+- **Her ekran boyutuna görsel:** görsel, video, yazı ve slaytlar artık yalnız
+  240×135 için değil, klavyenizin ekranına göre hazırlanıyor. Başka boyut için
+  hazırlanmış bir görsel hiç gönderilmez. Canlı kartlar için hâlâ 240×135
+  ekran gerekiyor.
+- **Daha çok klavyede ışık efektleri:** birçok marka, içinde aynı biçimde
+  çalışan klavyeler satıyor. Keymotion bilgilerini henüz bilmediği böyle bir
+  klavye görünce kısa bir deneme rehberiyle hazır ışık efektlerini ve ekranı
+  varsa saatini deneyebiliyorsunuz. Siz başlatana kadar klavyeye hiçbir şey
+  gönderilmiyor; tuşlarınıza ve makrolarınıza dokunulmuyor. Geri kalan her şey
+  için aynı kartta **Bilgileri gönder** var.
+
+### Düzeltildi
+
+- **Keymotion'ın bazen tanımadığı AK980 PRO:** Windows adını sorduğunda
+  klavye cevap vermezse Keymotion, desteklediği bir klavye için **Bu
+  klavyeyi henüz tanımıyoruz** diyordu. Artık Windows'un klavye takılırken
+  kaydettiği adı kullanıyor; bunu yalnızca bütün parçalarıyla görünen bir
+  klavye için yapıyor.
+- **Yükleme, klavyenizin ekranının alabileceğini hiç aşmıyor:** daha çok kare
+  alan bir klavye için hazırlanmış görsel, yedekten ya da profilden gelse
+  bile hiçbir şey gönderilmeden geri çevriliyor.
+- **AK980 V2 PRO'da tuş renkleri:** klavye rengi aldığı hâlde Keymotion
+  kaydın başarısız olduğunu söylüyordu; 1.33 sürümlü klavye yazılımı bu
+  renkleri kendine göre bildiriyor.
+- **Yarıda kalan yükleme artık nedenini söylüyor:** o sırada SignalRGB gibi
+  klavyeyi aydınlatan başka bir program açıldıysa onu gösteriyor.
+- **Bluetooth'la bağlı başka bir klavye,** aynı kablosuz çipi kullanıyorsa
+  AK980 PRO diye görünüyordu. Eşleştirildiği ad başka bir klavyeninse
+  Keymotion artık kablosunu istiyor.
+
+### Değişti
+
+- **Daha çok klavye destek isteyebiliyor:** Keymotion tanımadığı bir
+  klavyeyi yalnızca SONiX'in USB kimliğinden ya da AJAZZ adından fark
+  ediyordu. Artık aynı ailelerden olup başka markaların kendi kimliğiyle
+  sattığı klavyeleri de bilgisayarla konuşma biçiminden fark ediyor. Bu
+  klavyelere hiçbir şey gönderilmiyor.
+- **Yalnızca kablosuz alıcı takılıysa** kart artık önce USB kablosunu
+  istiyor: alıcının bilgileri hangi klavye olduğunu söylemiyor.
+- AJAZZ faresi artık tanınmayan klavye olarak gösterilmiyor.
+- **Yapay zekâ ajanının Bitti ışığı artık müziği kapatmıyor:** müzik modu
+  tuşları aydınlatırken kısa bir dalga olarak geçiyor, sonra müzik ışığı
+  geri geliyor. Eskiden tuşlar iki dakika yeşil kalıyordu.
+- Claude Code cevap verdiği hâlde arka planda işi sürüyorsa **Bitti** yine
+  kısa bir dalga oluyor: iş henüz bitmemiştir.
+- **Kabloda iki klavye:** Keymotion'ın hiç denenmediği bir klavye, denendiği
+  klavyeye kaydetmenizi artık engellemiyor. Bekliyor ve Genel bakış bunu
+  söylüyor.
+- **3.07 yazılımlı AK980 PRO:** ışıklar, ekran, saat ve yedeği geri yükleme
+  artık önce sormuyor. İki klavye sahibi denedi; teşekkürler.
+- Deneme rehberi yalnız klavyenizde olan adımları gösteriyor; klavyenizde
+  olmayan bir şeyin sayfası da kabloyu istemek yerine bunu söylüyor.
+- **Yedek dosyaları:** deneme rehberinin açtıkları yalnız siz işaretlerseniz
+  geliyor; denenmemiş bir klavye yazılımına verdiğiniz onay da artık yalnız o
+  klavye için geçerli.
+- Windows kullanıcı adınız günlüklerde ve raporlarda daha çok yerden
+  siliniyor.
+
 ## [1.4.0] - 2026-12-14
 
 Keymotion'da artık cevaplarımız, haberler ve anketler için bir gelen kutusu var. Uygulama AK980 PRO'yla 2.4 GHz alıcısı üzerinden, AJAZZ AK980 V2 PRO'yla da USB kablosuyla çalışıyor. Keymotion için yeni bir klavye deneme rehberiyle özellik özellik açılıyor; sorun bildirmek için de artık GitHub hesabı gerekmiyor.
@@ -781,7 +854,8 @@ Store 0 ile başlayan sürüm numarası kabul etmediği için bu sürüm 1.0.0.
   yapılacağı, desteklenen ve sırada olabilecek klavyeler, geliştiriciler için
   sayfalar. Ayarlar › Hakkında'dan açılır.
 
-[Yayımlanmamış]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.0...develop
+[Yayımlanmamış]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
 [1.3.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.0
