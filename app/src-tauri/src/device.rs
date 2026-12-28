@@ -2959,12 +2959,8 @@ impl Actor {
         // per collection and firmware version (from Windows; nothing is sent
         // to the keyboard). A failed read is tried again next time.
         self.layouts.retain(|(path, _), _| interfaces.iter().any(|i| &i.path == path));
+        let radio = self.receiver_first();
         let (ports, layouts) = (&self.ports, &mut self.layouts);
-        // A tried keyboard that answers over its receiver keeps its place
-        // when one nobody has tried is plugged in; one already in use on the
-        // cable keeps its own.
-        let in_use = self.usb.as_ref().is_some_and(|k| !k.model.tested());
-        let radio = !in_use && self.receiver.as_ref().is_some_and(crate::receiver::Link::answering);
         let found = kb_core::classify_chosen(&interfaces, &self.peers, &self.choices.picks(), radio, |iface| {
             let key = (iface.path.clone(), iface.release);
             if let Some(desc) = layouts.get(&key) {
@@ -3406,6 +3402,28 @@ impl Actor {
     /// a receiver the app asks.
     fn over_receiver(&self) -> bool {
         self.command_path.is_none() && self.receiver.is_some()
+    }
+
+    /// The keyboard behind the receiver comes before one on the cable that
+    /// nobody has tried: it answers, it is the model we take it for (other
+    /// brands' receivers have the same ids), and the user hasn't started
+    /// the test of the one on the cable.
+    fn receiver_first(&self) -> bool {
+        let answers = self
+            .radio
+            .zip(self.receiver.as_ref())
+            .is_some_and(|((model, mode), link)| link.answering() && link.identity_is(cable_ids(model, mode)));
+        answers && !self.testing()
+    }
+
+    /// The test of the untried keyboard on the cable is under way: a step is
+    /// open, or one worked before.
+    fn testing(&self) -> bool {
+        let Some(key) = self.trial_key().filter(|_| self.usb.as_ref().is_some_and(|k| !k.model.tested())) else {
+            return false;
+        };
+        self.trying.as_ref().is_some_and(|(k, _)| *k == key)
+            || self.trials.keyboards.get(&key).is_some_and(|t| !t.unlocked.is_empty())
     }
 
     /// The firmware the keyboard behind the receiver reported, while it
@@ -4415,6 +4433,33 @@ mod tests {
             assert_eq!(sent(&rx), vec![0x02, 0x20], "who it is, then its battery");
             // The reading is kept for the cable.
             assert_eq!(a.last_battery.get("ajazz-ak980-pro").map(|b| b.percent), Some(100));
+        }
+
+        /// Which comes first when an untried keyboard is on the cable too.
+        #[test]
+        fn the_keyboard_behind_the_receiver_keeps_its_place_unless_a_test_is_under_way() {
+            let dir = TempDir::new("actor-receiver-first");
+            let (mut a, _rx) = receiver_actor(&dir.0, "");
+            assert!(!a.receiver_first(), "it hasn't answered yet");
+            a.run_receiver_due(Instant::now());
+            assert!(a.receiver_first());
+            // Another brand's keyboard behind a receiver with the same ids.
+            let link = a.receiver.as_mut().unwrap();
+            let ours = link.identity.expect("it said who it is");
+            link.identity = Some(kb_core::receiver::Identity { pid: 0x800A, ..ours });
+            assert!(!a.receiver_first());
+
+            let dir = TempDir::new("actor-testing");
+            let (mut a, _sim) = actor_on("aa8802", &dir.0, "", |_| {});
+            assert!(!a.testing(), "nothing tried yet");
+            let key = info(&a).trial.unwrap().key;
+            let step = |s| Request::TrialTry { key: key.clone(), step: s, reply: mpsc::channel().0 };
+            a.handle(step(Some(UnlockStep::Effect)));
+            assert!(a.testing());
+            a.handle(step(None));
+            assert!(!a.testing());
+            a.trial_answer(&key, UnlockStep::Effect, crate::trial::StepAnswer::Worked).unwrap();
+            assert!(a.testing(), "what worked stays in use");
         }
 
         #[test]

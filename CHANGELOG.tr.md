@@ -12,6 +12,10 @@ ilgilendiren bir değişiklik bunu belirtir.
 
 ## [Yayımlanmamış]
 
+## [1.4.1] - 2026-12-28
+
+Keymotion artık AJAZZ, AULA, EPOMAKER, Womier ve daha birçok markanın yüzlerce klavyesini adıyla tanıyor, görselleri her klavyenin kendi ekran boyutuna göre hazırlıyor, adını söylemeyen klavyeyi de çizimlerden seçtiriyor.
+
 ### Eklendi
 
 - **Klavyenizi siz seçin:** bazı klavyeler kendini yalnız "Gaming Keyboard"
@@ -19,8 +23,8 @@ ilgilendiren bir değişiklik bunu belirtir.
   olabileceğini biliyorsa çizimlerini gösterir: sizinkini seçin, istediği
   tuşlara basın; seçiminiz bu bilgisayarda hatırlanır.
 - **Yüzlerce klavye adıyla tanınıyor:** üreticilerin kendi yazılımları,
-  çalıştıkları klavyeleri tanımlar. Keymotion bu tanımlardan 870 kadar yeni
-  klavyeyi adıyla ve kendi tuşlarının, ekranının ve topuzunun çizimiyle tanıyor. Bunları Keymotion'la
+  çalıştıkları klavyeleri tanımlar. Keymotion bu tanımlardan 750'den fazla yeni
+  adı tanıyor, her birini kendi tuşlarının, ekranının ve topuzunun çizimiyle gösteriyor. Bunları Keymotion'la
   henüz kimse denemedi; bu yüzden her şey kilitli başlar ve deneme rehberi
   adım adım açar. Manyetik tuşlu klavyelerde tuş atama ve makro şimdilik yok.
 - **Her ekran boyutuna görsel:** görsel, video, yazı ve slaytlar artık yalnız
@@ -850,7 +854,8 @@ Store 0 ile başlayan sürüm numarası kabul etmediği için bu sürüm 1.0.0.
   yapılacağı, desteklenen ve sırada olabilecek klavyeler, geliştiriciler için
   sayfalar. Ayarlar › Hakkında'dan açılır.
 
-[Yayımlanmamış]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.0...develop
+[Yayımlanmamış]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
 [1.3.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.0

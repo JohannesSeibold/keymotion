@@ -14,6 +14,10 @@ are only on GitHub. A change that concerns only one of them says so.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-28
+
+Keymotion now knows hundreds of keyboards from AJAZZ, AULA, EPOMAKER, Womier and many other brands by name, makes pictures for the size of screen each one has, and lets you choose yours from drawings when it doesn't say its name.
+
 ### Added
 
 - **Choose your keyboard:** some keyboards only call themselves "Gaming
@@ -21,8 +25,8 @@ are only on GitHub. A change that concerns only one of them says so.
   they can be, it shows their drawings: choose yours, press the keys it asks
   for, and it is remembered on this computer.
 - **Hundreds of keyboards known by name:** the makers' own software describes
-  the keyboards it serves. From those descriptions Keymotion now knows about
-  870 more keyboards by name, with a drawing of their own keys, screen and knob. Nobody has
+  the keyboards it serves. From those descriptions Keymotion now knows more
+  than 750 more names, each with a drawing of its own keys, screen and knob. Nobody has
   tried them with Keymotion yet, so everything starts locked and the test
   guide opens it one step at a time. On keyboards with magnetic switches, key
   assignments and macros are not offered yet.
@@ -824,7 +828,8 @@ The first release. It supports the AJAZZ AK980 PRO on Windows.
   something goes wrong, the supported keyboards and the ones that could come
   next, and pages for developers. Settings › About opens it.
 
-[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.0...develop
+[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
 [1.3.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.0
