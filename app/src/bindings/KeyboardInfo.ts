@@ -47,7 +47,11 @@ aaStatus?: AaStatus, modelName: string,
 /**
  * The user picked this model for it (choice.rs); it can be taken back.
  */
-byChoice: boolean, vendor: string, layout: string, keyCount: number, hasKnob: boolean, hasSideLight: boolean, screen: ScreenInfo | null, connection: Connection, product: string | null, 
+byChoice: boolean, 
+/**
+ * Its switches are magnetic: how far they travel is not changed here.
+ */
+magnetic: boolean, vendor: string, layout: string, keyCount: number, hasKnob: boolean, hasSideLight: boolean, screen: ScreenInfo | null, connection: Connection, product: string | null, 
 /**
  * Firmware version over the cable, as people read it ("1.06").
  */

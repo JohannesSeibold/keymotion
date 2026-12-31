@@ -1580,6 +1580,11 @@ struct Actor {
     write_step: Option<UnlockStep>,
     /// Every keyboard's guided test answers and unlocks (trial.rs).
     trials: crate::trial::Trials,
+    /// The unsupported keyboards of the last look: id and fingerprint.
+    last_look: Vec<(String, String)>,
+    /// What usage data counts about the keyboards waits for a look that
+    /// agrees with the last one.
+    notes_due: bool,
     /// The models the user picked for keyboards whose name does not say
     /// which they are.
     choices: crate::choice::Choices,
@@ -1617,6 +1622,8 @@ impl Actor {
             write_by: None,
             write_step: None,
             trials: config_dir.as_deref().map(crate::trial::Trials::load).unwrap_or_default(),
+            last_look: Vec::new(),
+            notes_due: false,
             choices: config_dir.as_deref().map(crate::choice::Choices::load).unwrap_or_default(),
             trying: None,
             live_locked: false,
@@ -3114,7 +3121,15 @@ impl Actor {
             }
             (changed, unsupported_changed)
         };
-        if changed || unsupported_changed {
+        // A keyboard that is just being plugged in is there one collection at
+        // a time, each look with another fingerprint: counted once two looks
+        // in a row agree.
+        let look: Vec<(String, String)> = unsupported.iter().map(|u| (u.id.clone(), u.fingerprint.clone())).collect();
+        let settled = look.iter().all(|u| self.last_look.contains(u));
+        self.last_look = look;
+        self.notes_due |= changed || unsupported_changed;
+        if self.notes_due && settled {
+            self.notes_due = false;
             let notes = day_notes(&infos, &unsupported, &detected);
             if let Ok(mut snap) = self.shared.lock() {
                 snap.day_notes = notes.clone();
@@ -4356,6 +4371,8 @@ mod tests {
             );
             a.ports = Ports::Sim(board);
             a.programs = || None;
+            // Twice: an unknown keyboard is counted once two looks agree.
+            a.enumerate();
             a.enumerate();
             (a, sim)
         }

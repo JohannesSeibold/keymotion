@@ -127,9 +127,8 @@ fn ring(model: &Model, mode: &ModeSpec, firmware: Option<u16>, family: Protocol,
     if owners >= if way.seen_at_once() { 1 } else { 2 } {
         return Some(Ring::Model);
     }
-    // Magnetic switches offer no keymap (boards.rs); a keyboard without a
-    // drawing has no keys a maker described.
-    if !mode.capabilities.contains(&Capability::Keymap) || model.geometry.is_none() {
+    // A keyboard without a drawing has no keys a maker described.
+    if model.magnetic || model.geometry.is_none() {
         return None;
     }
     if way == Way::Screen && !worked().any(|p| screen_of(&p.model) == size(model) && size(model).is_some()) {
@@ -231,8 +230,9 @@ mod tests {
         let sizes = [Some((240, 135)), Some((128, 128))];
         let mut opened = 0;
         for (m, o) in &aa {
-            let magnetic = !m.modes[0].capabilities.contains(&Capability::Keymap);
-            assert_eq!(o.is_empty(), magnetic, "{}: {o:?}", m.id);
+            let magnetic = m.magnetic;
+            let unlit = !m.modes[0].capabilities.contains(&Capability::Lighting);
+            assert_eq!(o.is_empty(), magnetic || unlit && m.screen.is_none(), "{}: {o:?}", m.id);
             assert!(o.values().all(|r| *r == Ring::Family), "{}", m.id);
             assert!(o.keys().all(|w| w.seen_at_once()), "{}: {o:?}", m.id);
             assert_eq!(o.contains_key(&Way::Screen), !magnetic && sizes.contains(&size(m)), "{}", m.id);

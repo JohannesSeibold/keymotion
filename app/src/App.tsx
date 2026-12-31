@@ -374,7 +374,7 @@ function DeviceLocked({ page, kb }: { page: PageId; kb?: KeyboardInfo }) {
         isFamily(kb.modelId) ? (
           <FamilyNote kb={kb} missing="keys" />
         ) : (
-          <LackNote kb={kb} missing="keys" />
+          <LackNote kb={kb} missing={page === "lighting" ? "lights" : "keys"} />
         )
       ) : (
         <div className="rows">
@@ -448,6 +448,7 @@ export default function App() {
     }
     if (!kb) return page === "overview" || page === "connection" ? <Welcome /> : <DeviceLocked page={page} />;
     if ((page === "keymap" || page === "macros") && lacks(kb, page)) return <DeviceLocked page={page} kb={kb} />;
+    if (page === "lighting" && lacks(kb, "lighting.effect")) return <DeviceLocked page={page} kb={kb} />;
     switch (page) {
       case "overview":
         return <Overview kb={kb} />;

@@ -298,10 +298,9 @@ pub fn open_steps(
     open
 }
 
-/// Whether a keyboard nobody tried has something `step` writes. On magnetic
-/// switches the key tables hold more than assignments, so neither they nor a
-/// backup, which puts every table back, is ever written; whatever was
-/// answered or brought in from a backup file.
+/// Whether a keyboard nobody tried has something `step` writes: a step for
+/// what it doesn't have never opens, whatever was answered or brought in
+/// from a backup file.
 pub fn offered(mode: &ModeSpec, step: UnlockStep) -> bool {
     let has = |c: &Capability| mode.capabilities.contains(c);
     match step {
@@ -366,17 +365,13 @@ mod tests {
     }
 
     #[test]
-    fn keys_of_magnetic_switches_never_open() {
-        let magnetic = |m: &&Model| {
-            m.id.starts_with("board-") && !m.modes.iter().any(|q| q.capabilities.contains(&Capability::Keymap))
-        };
-        let m = models().iter().find(magnetic).expect("a magnetic keyboard on the list");
+    fn what_a_keyboard_does_not_have_never_opens() {
+        // Magnetic, without lights and without a screen: its keys only.
+        let m = model("board-ak820-max-lightles-aa");
+        assert!(m.magnetic);
         let all = KeyboardTrial { unlocked: UnlockStep::ALL.iter().copied().collect(), ..KeyboardTrial::default() };
         let open = open_steps(Standing::Untested, m, &m.modes[0], None, Some(&all));
-        for step in [UnlockStep::Keymap, UnlockStep::Macros, UnlockStep::Restore] {
-            assert!(!open.contains(&step) && !offered(&m.modes[0], step), "{step:?}");
-        }
-        assert!(open.contains(&UnlockStep::Effect) && open.contains(&UnlockStep::PerKey));
+        assert_eq!(open.into_iter().collect::<Vec<_>>(), [UnlockStep::Keymap, UnlockStep::Macros, UnlockStep::Restore]);
         let v2 = &model("ajazz-ak980-v2-pro").modes[0];
         assert!(UnlockStep::ALL.iter().all(|&step| offered(v2, step)));
     }
@@ -431,8 +426,7 @@ mod tests {
         };
         assert_eq!(shut, [UnlockStep::Keymap, UnlockStep::Macros, UnlockStep::Restore]);
         // Nobody has answered on a keyboard with magnetic switches.
-        let magnetic = models().iter().find(|m| m.listed() && !m.modes[0].capabilities.contains(&Capability::Keymap));
-        let magnetic = magnetic.unwrap();
+        let magnetic = models().iter().find(|m| m.listed() && m.magnetic).unwrap();
         assert!(open_steps(Standing::Untested, magnetic, &magnetic.modes[0], None, None).is_empty());
     }
 
