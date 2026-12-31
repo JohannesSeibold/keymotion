@@ -37,8 +37,9 @@ are only on GitHub. A change that concerns only one of them says so.
 - **Keyboards open by what their owners saw work:** when owners tell us that a
   feature worked, it is on from the start for keyboards like theirs. So the
   AJAZZ AK820 Pro opens without the test guide, and on hundreds of keyboards
-  with the AJAZZ AK980 V2 PRO's commands, the lights, the clock and, on tried
-  screen sizes, the screen do. The first time you save such a feature,
+  that use the same commands as the AJAZZ AK980 V2 PRO, the lights, the clock
+  and, for screen sizes already tried, the screen are on from the start. The
+  first time you save such a feature,
   Keymotion asks once whether it turned out right.
 - **The test guide sees the key itself:** in the key mapping step, Keymotion
   tells you when the key you assigned arrives, and says so when it was saved

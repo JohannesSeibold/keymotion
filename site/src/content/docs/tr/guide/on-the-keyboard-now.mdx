@@ -6,7 +6,7 @@ description: Tuşlarınızı şu an hangi özellik yakıyor, neden, sırada ne v
 import Screenshot from "~/components/Screenshot.astro";
 import { Aside } from "@astrojs/starlight/components";
 
-Keymotion'ın birçok özelliği tuşları yakar: hatırlatıcılar, müzik modu, sistem göstergeleri, odak zamanlayıcısı ve başkaları. **Şu an klavyede**, o an hangisinin yandığını söyler. Menüde klavyenizin adının altındadır ve her sayfada görünür.
+Keymotion'ın birçok özelliği tuşları yakar: hatırlatıcılar, müzik modu, sistem göstergeleri, odak zamanlayıcısı ve başkaları. **Şu an klavyede**, o an hangisinin yandığını söyler. Menüde klavyenizin adının altındadır ve her sayfada görünür. Tuş ışığı olmayan klavyelerde bu satır yoktur.
 
 <Screenshot name="on-the-keyboard-now" alt="Menünün yanında Şu an klavyede penceresi: az önce bir yapay zekâ ajanının ışığı, şu an ses çaldığı için müzik modu, sırada Öne al düğmesiyle sistem göstergeleri, en sonda klavyenin kendi ışığı" />
 
@@ -17,7 +17,7 @@ Menüdeki satıra tıklayın. Yanında bir pencere açılır, sayfa yerinde kal�
 - **Az önce:** son birkaç dakikada gelen bir hatırlatıcı ya da yapay zekâ ajanı ışığı, saatiyle. Üstünde başka bir ışık olduğu için görünmediyse pencere bunu söyler.
 - **Şu an:** tuşlardaki özellik ve nedeni, örneğin *Tuşları Müzik modu yakıyor, çünkü ses çalıyor.* Buradan kapatabilir ya da sayfasını açabilirsiniz.
 - **Sırada:** açık olup bekleyen özellikler ve sıralarının ne zaman geleceği. **Öne al**, özelliği hemen öne geçirir.
-- **Bugün yanıp sönenler:** Keymotion bugün açıldığından beri gelen hatırlatıcı, toplantı ve yapay zekâ ajanı ışıkları. Bu liste bir dosyaya kaydedilmez, Keymotion'dan çıkınca silinir.
+- **Bugün yanıp sönenler:** bugünün son hatırlatıcı, toplantı ve yapay zekâ ajanı ışıkları. Bu liste bir dosyaya kaydedilmez, Keymotion'dan çıkınca silinir.
 
 USB kablosu takılı değilken pencere, klavyenin kendi ışığıyla yandığını söyler; çünkü Keymotion bu ışıkları yalnız kabloyla gönderebilir.
 
@@ -33,10 +33,10 @@ Keymotion'ın ilk sırası yukarıdan aşağı şöyledir:
 
 1. **Hatırlatıcılar**, birkaç saniye.
 2. **Takvim**, toplantıdan önce tek bir tuş.
-3. Sistem göstergelerinin **ses düzeyi ve mikrofon** tuşları, yalnız kendi tuşlarında.
+3. Sistem göstergelerinin **ses düzeyi ve mikrofonu**, yalnız kendi tuşlarında.
 4. **Yapay zekâ ajanları**.
 5. **Odak zamanlayıcısı**, çalışırken.
-6. **Oyun oturumu**, oyun açıkken.
+6. **Oyun oturumu**, oyun öndeyken, ışık seçtiyseniz.
 7. **Müzik modu**, ses çalarken.
 8. **Sistem göstergeleri**, açık oldukları sürece.
 9. **Uygulamaya göre profil**, seçtiğiniz uygulama öndeyken.
