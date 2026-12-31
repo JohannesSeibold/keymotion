@@ -14,6 +14,49 @@ are only on GitHub. A change that concerns only one of them says so.
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-31
+
+### Added
+
+- **On the keyboard now:** many features light the keys, and it wasn't clear
+  which one was doing it. Keymotion now says so on every page: who is on the
+  keys, who is on but waiting and why, and what lit up a moment ago. In the
+  same place you switch them on and off and put them in your own order.
+- **Write back to a reply:** under a reply to one of your reports there is a
+  box to write in. When we need something from you, the message says **Your
+  answer is awaited**.
+- **Key mapping and macros on keyboards with magnetic switches**, through the
+  test guide. Keymotion never changes how far you press a key, and keys you
+  gave two jobs in the maker's own software stay as they are.
+- **AULA S75 Pro** in its other version (USB id 0C45:800A): its keys, lights,
+  macros and clock open through the test guide.
+- The Store copy asks once whether you'd rate Keymotion, after two weeks and a
+  few saves. **Settings › About** has a row for it, and the copy from GitHub
+  one to star the project.
+
+### Changed
+
+- **Keyboards open by what their owners saw work:** when owners tell us that a
+  feature worked, it is on from the start for keyboards like theirs. So the
+  AJAZZ AK820 Pro opens without the test guide, and on hundreds of keyboards
+  that use the same commands as the AJAZZ AK980 V2 PRO, the lights, the clock
+  and, for screen sizes already tried, the screen are on from the start. The
+  first time you save such a feature, Keymotion asks once whether it turned
+  out right.
+- **The test guide sees the key itself:** in the key mapping step, Keymotion
+  tells you when the key you assigned arrives, and says so when it was saved
+  in the Fn layer.
+- Keyboards sold without key lights are no longer offered any.
+
+### Fixed
+
+- **A keyboard that stayed read-only until it was plugged in again:** when it
+  said it was reset while Keymotion was reading it, Keymotion stopped there.
+  It now reads it again.
+- A gaming mouse's receiver no longer shows as an unknown keyboard.
+- One unknown keyboard could count as several. It is now the same one each
+  time, so the news that it is supported reaches its owner.
+
 ## [1.4.1] - 2026-12-28
 
 Keymotion now knows hundreds of keyboards from AJAZZ, AULA, EPOMAKER, Womier and many other brands by name, makes pictures for the size of screen each one has, and lets you choose yours from drawings when it doesn't say its name.
@@ -828,7 +871,8 @@ The first release. It supports the AJAZZ AK980 PRO on Windows.
   something goes wrong, the supported keyboards and the ones that could come
   next, and pages for developers. Settings › About opens it.
 
-[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.2...develop
+[1.4.2]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.2
 [1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
