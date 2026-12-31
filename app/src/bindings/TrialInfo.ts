@@ -22,6 +22,10 @@ fingerprint: string,
  */
 open: Array<UnlockStep>, 
 /**
+ * Those open for everyone, because owners saw them work: nothing to try.
+ */
+proven: Array<UnlockStep>, 
+/**
  * Steps answered "Didn't work" on this keyboard.
  */
 failed: Array<UnlockStep>, 

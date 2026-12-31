@@ -108,6 +108,7 @@ export function Keymap({ kb }: { kb: KeyboardInfo }) {
         canSave={usb && loaded}
         onSave={save}
         onRevert={discard}
+        step="keymap"
       />
     </div>
   );

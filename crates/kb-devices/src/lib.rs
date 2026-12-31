@@ -17,6 +17,7 @@ use std::sync::{Arc, OnceLock};
 mod boards;
 pub mod choices;
 pub mod family;
+pub mod proofs;
 pub mod recognition;
 
 /// Embedded model files. Keep sorted by id.

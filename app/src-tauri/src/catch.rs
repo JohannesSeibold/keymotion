@@ -180,15 +180,16 @@ pub fn trial_info(
     trials: &trial::Trials,
     trying: Option<kb_features::UnlockStep>,
 ) -> Option<TrialInfo> {
-    let standing = trial::standing(model, mode, firmware);
+    let key = trial::key(&model.id, firmware);
+    let kept = trials.keyboards.get(&key);
+    let standing = trial::standing(model, mode, firmware, kept);
     if standing == Standing::Verified {
         return None;
     }
-    let key = trial::key(&model.id, firmware);
-    let kept = trials.keyboards.get(&key);
     Some(TrialInfo {
         standing,
-        open: trial::open_steps(standing, mode, kept).into_iter().collect(),
+        open: trial::open_steps(standing, model, mode, firmware, kept).into_iter().collect(),
+        proven: trial::proven(model, mode, firmware).into_keys().collect(),
         failed: kept.map(|k| k.failed.keys().copied().collect()).unwrap_or_default(),
         trying: if standing == Standing::Untested { trying } else { None },
         fingerprint: known_fingerprint(&model.id, firmware, model.protocol_of(mode).as_str()),

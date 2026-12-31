@@ -11,6 +11,7 @@ import type { KeyboardProtocol } from "./KeyboardProtocol";
 import type { ModeInfo } from "./ModeInfo";
 import type { ReceiverLink } from "./ReceiverLink";
 import type { ScreenInfo } from "./ScreenInfo";
+import type { TrialAsk } from "./TrialAsk";
 import type { TrialInfo } from "./TrialInfo";
 
 export type KeyboardInfo = { 
@@ -72,6 +73,11 @@ link?: ReceiverLink, battery: Battery | null, geometry: GeometryInfo | null,
  * where it stands and what is open (catch.rs `trial_info`).
  */
 trial?: TrialInfo, 
+/**
+ * Ways of writing open because owners of keyboards like this one saw
+ * them work: asked about once, after the first save (trial.rs `to_ask`).
+ */
+ask?: TrialAsk, 
 /**
  * Every feature of the registry: usable, or why not (catch.rs
  * `feature_states`; the "reason" code).
