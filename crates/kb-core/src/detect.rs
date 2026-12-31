@@ -327,6 +327,16 @@ fn names_ajazz_mouse(s: &str) -> bool {
     })
 }
 
+/// Whether a device is a mouse, or a mouse's receiver, by its first
+/// interface: a pointer there and the keyboard, for its side buttons, on
+/// another ("AJAZZ 2.4G" on 3151:504B, 3151:402D and A8A5:2255 in owners'
+/// reports). A keyboard starts with its keyboard, and SONiX's receivers,
+/// which keyboards come with, are left to the user.
+fn is_mouse(k: &UnknownKeyboard) -> bool {
+    let first = |usage| k.collections.contains(&(0x0001, usage, 0));
+    k.bus == hid::Bus::Usb && k.vid != SONIX_VID && first(0x0002) && !first(0x0006)
+}
+
 /// Keyboards that look like SONiX or AJAZZ ones (SONiX's vendor id, or
 /// "AJAZZ" in their names) but match no model. Only devices with a
 /// standard keyboard collection count, so a SONiX webcam's buttons don't.
@@ -410,6 +420,7 @@ fn unknown_among(interfaces: &[HidInterface], status: &[Status], family: &[(u16,
     let mut out: Vec<UnknownKeyboard> = out
         .into_iter()
         .filter(|(k, known)| *known || k.collections.iter().any(|&(page, usage, _)| page == 0x0001 && usage == 0x0006))
+        .filter(|(k, known)| *known || !is_mouse(k))
         .map(|(k, _)| k)
         .collect();
     out.sort_by_key(UnknownKeyboard::key);
@@ -1914,18 +1925,19 @@ mod tests {
         }
     }
 
-    /// The list knows the AULA S75 Pro's "AA" version only; two owners have
-    /// the "04 xx" one (reports of 2026-12-21).
+    /// A name the list knows for the "AA" family only, on a "04 xx" board:
+    /// so came the AULA S75 Pro in the reports of 2026-12-21, before its
+    /// keys were on the list.
     #[test]
     fn a_name_known_for_the_other_family_leaves_the_light_effects() {
-        let board = [(0x0001, 0x0006), (0xFF13, 0x0001), (0xFF68, 0x0061)]
-            .map(|(p, u)| collection(0x800A, p, u, "AULA-S75Pro"));
+        let board =
+            [(0x0001, 0x0006), (0xFF13, 0x0001), (0xFF68, 0x0061)].map(|(p, u)| collection(0x800A, p, u, "ALU85A"));
         let listed = match_interface(catalogue().unwrap(), &probe(&board[0])).expect("on the list");
         assert_eq!(listed.protocol, Protocol::AjazzAa);
         let found = classify(&board, &[], descriptors(FF13, FF68));
         assert_eq!(
             found.keyboards.iter().map(|k| k.model.id.as_str()).collect::<Vec<_>>(),
-            ["family-0c45-800a-aula-s75pro"]
+            ["family-0c45-800a-alu85a"]
         );
         assert!(found.keyboards[0].command.is_some());
         assert!(found.unknown.len() == 1 && found.unknown[0].family, "its details still help");
@@ -1972,6 +1984,17 @@ mod tests {
         // Usage data, December 2026.
         let mouse = HidInterface { vid: 0xA8A4, ..collection(0x2255, 0x0001, 0x0006, "AJAZZ AJ139 V2 MC") };
         assert!(unknown_keyboards(&[mouse]).is_empty());
+        // A gaming mouse's receiver (reports 30, 73 and 75): the pointer first,
+        // the keyboard for its side buttons on another interface.
+        let part = |usage, n, vid| HidInterface {
+            vid,
+            interface_number: n,
+            ..collection(0x504B, 0x0001, usage, "AJAZZ 2.4G")
+        };
+        assert!(unknown_keyboards(&[part(0x0002, 0, 0x3151), part(0x0006, 1, 0x3151)]).is_empty());
+        // A keyboard with a pointer of its own, and SONiX's receivers, stay.
+        assert_eq!(unknown_keyboards(&[part(0x0006, 0, 0x3151), part(0x0002, 0, 0x3151)]).len(), 1);
+        assert_eq!(unknown_keyboards(&[part(0x0002, 0, SONIX_VID), part(0x0006, 1, SONIX_VID)]).len(), 1);
         for keyboard in ["AJAZZ AK820", "AJAZZ KEYBOARD", "AJAZZ AK029", "AJAZZ"] {
             let k = HidInterface { vid: 0x3151, ..collection(0x4011, 0x0001, 0x0006, keyboard) };
             assert_eq!(unknown_keyboards(&[k]).len(), 1, "{keyboard}");

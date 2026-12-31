@@ -589,6 +589,7 @@
 {"id":"board-aula-f-nb98","name":"AULA-F-NB98","family":"ff13","ids":[[3141,32778]],"layout":88,"screen":[240,135,141]},
 {"id":"board-aula-f98pro-v3","name":"AULA-F98Pro V3","family":"ff13","ids":[[3141,32778]],"layout":89,"screen":[240,135,141]},
 {"id":"board-aula-nova75-aa-2775","name":"AULA-NOVA75","family":"aa","ids":[[14502,10101]],"layout":90,"screen":[240,135,0],"knob":true},
+{"id":"board-aula-s75pro","name":"AULA-S75Pro","family":"ff13","ids":[[3141,32778]],"layout":91,"knob":true,"clock":true},
 {"id":"board-aula-s75pro-aa","name":"AULA-S75Pro","family":"aa","ids":[[3141,32778]],"layout":91,"screen":[135,240,0],"knob":true},
 {"id":"board-aura87-usb-aa","name":"AURA87-USB","family":"aa","ids":[[3141,32774]],"layout":5},
 {"id":"board-aura99pro-usb-aa","name":"AURA99PRO-USB","family":"aa","ids":[[3141,32954]],"layout":92,"knob":true},

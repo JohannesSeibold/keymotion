@@ -61,6 +61,10 @@ struct Board {
     magnetic: bool,
     #[serde(default)]
     knob: bool,
+    /// It has a screen whose size nobody told us: its clock can be set,
+    /// nothing is drawn on it.
+    #[serde(default)]
+    clock: bool,
     /// Its name, or its name and ids, are not enough to know it by
     /// ([`crate::choices`]).
     #[serde(default)]
@@ -183,6 +187,8 @@ fn model(b: Board, geometry: Arc<Geometry>) -> Model {
     }
     if b.screen.is_some() {
         capabilities.extend([Capability::Clock, Capability::Screen]);
+    } else if b.clock {
+        capabilities.push(Capability::Clock);
     }
     let modes = b
         .ids
