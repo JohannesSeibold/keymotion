@@ -47,7 +47,7 @@ export const FAMILY_ID = "family-";
 export const isFamily = (modelId: string) => modelId.startsWith(FAMILY_ID);
 
 /** The steps for a keyboard: those of what it offers (`features`). No
- *  screen, no picture and no clock; magnetic switches, no keys and macros,
+ *  screen, no picture and no clock; no lights, no effects; no keys, no macros
  *  and no backup put back, which would write them (trial.rs `offered`); no
  *  model file, no lights key by key. Keymotion keeps backups of "AA"
  *  keyboards only. Nor what owners already saw work (`proven`). */

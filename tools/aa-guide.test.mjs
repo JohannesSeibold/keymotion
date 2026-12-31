@@ -541,7 +541,7 @@ test("a keyboard has the steps of what it offers", () => {
   assert.deepEqual(
     stepsFor("board-x", without("keymap", "macros"), "ajazz-aa"),
     ["prepare", "effect", "live", "perKey", "screen", "clock"],
-    "magnetic switches: no keys, and no backup put back",
+    "no keys, and no backup put back, which would write them",
   );
 });
 

@@ -331,7 +331,7 @@ impl KeyboardChoice {
             key_count: m.key_count,
             screen: m.screen.as_ref().map(|s| ScreenInfo { width: s.width, height: s.height, verified: s.verified }),
             geometry: GeometryInfo::from_model(m.geometry.as_deref()?),
-            magnetic: !m.modes.iter().any(|q| q.capabilities.contains(&kb_devices::Capability::Keymap)),
+            magnetic: m.magnetic,
             ask: kb_devices::choices::telling_keys(m, all),
             lacks: kb_devices::choices::missing_keys(m, all),
         })
@@ -800,6 +800,8 @@ pub struct KeyboardInfo {
     pub model_name: String,
     /// The user picked this model for it (choice.rs); it can be taken back.
     pub by_choice: bool,
+    /// Its switches are magnetic: how far they travel is not changed here.
+    pub magnetic: bool,
     pub vendor: String,
     pub layout: String,
     pub key_count: u16,
@@ -874,6 +876,7 @@ impl KeyboardInfo {
             aa_status: None,
             model_name: m.name.clone(),
             by_choice: m.by_choice,
+            magnetic: m.magnetic,
             vendor: m.vendor.clone(),
             layout: m.layout.clone(),
             key_count: m.key_count,

@@ -1874,6 +1874,7 @@ function mockKeyboardsBare(): KeyboardInfo[] {
         limits: FF13_LIMITS,
         batteryOverUsb: false,
         byChoice: false,
+        magnetic: false,
         modelName: "AULA-S75Pro",
         vendor: "",
         layout: "",
@@ -1899,11 +1900,11 @@ function mockKeyboardsBare(): KeyboardInfo[] {
   }
   // `?mock=listed`: a keyboard with another screen (AULA F75 Max, 128×128;
   // `&panel=160x96` for another size; `&noscreen`: one without a screen;
-  // `&magnetic`: one whose keys are left alone).
+  // `&magnetic`: magnetic switches; `&unlit`: no lights).
   if (mode === "listed") {
     const [width, height] = (new URLSearchParams(location.search).get("panel") ?? "128x128").split("x").map(Number) as [number, number];
     const query = new URLSearchParams(location.search);
-    const without: string[] = [...(query.has("noscreen") ? ["screen", "clock"] : []), ...(query.has("magnetic") ? ["keymap", "macros"] : [])];
+    const without: string[] = [...(query.has("noscreen") ? ["screen", "clock"] : []), ...(query.has("unlit") ? ["lighting", "per-key-rgb"] : [])];
     const every: KeyboardInfo["features"] = ["lighting", "per-key-rgb", "keymap", "macros", "screen", "clock"];
     const features = every.filter((f) => !without.includes(f));
     return [
@@ -1915,6 +1916,7 @@ function mockKeyboardsBare(): KeyboardInfo[] {
         limits: { ...FF13_LIMITS, screen: { ...FF13_LIMITS.screen, maxFrames: 255, provenFrames: 0 } },
         batteryOverUsb: false,
         byChoice: false,
+        magnetic: query.has("magnetic"),
         modelName: "AULA F75 Max",
         vendor: "AULA",
         layout: "75",
@@ -1963,6 +1965,7 @@ function mockKeyboardsBare(): KeyboardInfo[] {
           : FF13_LIMITS,
       batteryOverUsb: false,
       byChoice: false,
+      magnetic: false,
       modelName: "AJAZZ AK980 PRO",
       vendor: "AJAZZ",
       layout: "98",
@@ -2064,6 +2067,7 @@ function mockAaKeyboard(aa: MockAa): KeyboardInfo {
       readBack: { ...mockReadBack },
     },
     byChoice: false,
+    magnetic: false,
     modelName: aa.name,
     vendor: "AJAZZ",
     layout: "98",

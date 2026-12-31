@@ -7,6 +7,7 @@ import type { KeyGeo } from "../bindings/KeyGeo";
 import type { KeymapCatalog } from "../bindings/KeymapCatalog";
 import type { KeyUsageGroup } from "../bindings/KeyUsageGroup";
 import type { KeymapLayer } from "../bindings/KeymapLayer";
+import { MagneticNote } from "../components/LackNote";
 import { ConnectionNote } from "../components/ConnectionNote";
 import { ActionBar } from "../components/ActionBar";
 import { InfoBar, Segmented, Tabs } from "../components/controls";
@@ -74,6 +75,8 @@ export function Keymap({ kb }: { kb: KeyboardInfo }) {
           ]}
         />
       </header>
+
+      <MagneticNote kb={kb} />
 
       {!usb && (
         <ConnectionNote kb={kb} feature="keymap" fallback={<InfoBar tone="warn" icon={<Usb size={20} strokeWidth={1.6} />} title={t("km.needsUsb")} data="usb" />} />
