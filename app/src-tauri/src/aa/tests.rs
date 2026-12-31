@@ -55,7 +55,7 @@ fn aa(id: &str) -> u8 {
 #[test]
 fn a_reset_notice_during_the_first_read_is_read_past() {
     let dir = TempDir::new("reset-on-connect");
-    let sim = Sim::new();
+    let sim = Sim::ak980();
     sim.state().faults.reset_before = Some(3);
     let mut d = driver(&sim, Some(&dir.0));
     assert!(d.read_only().is_some(), "nothing is written before a clean read");
@@ -66,7 +66,7 @@ fn a_reset_notice_during_the_first_read_is_read_past() {
     assert_eq!(backups_in(&dir.0).len(), 1);
 
     // One that says so every time stays read-only, and is left alone.
-    let sim = Sim::new();
+    let sim = Sim::ak980();
     let mut d = AaDriver::new(AaPort::new(sim.command()), Sim::model(), target(None)).unwrap();
     for _ in 0..RESET_READS {
         sim.state().notice_reset();
