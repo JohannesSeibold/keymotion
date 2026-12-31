@@ -12,21 +12,26 @@
 //   GET  /v1/messages      the inbox's signed messages document, the same for everyone (cached 5 minutes)
 //   POST /v1/survey        a survey answer from the inbox, for a survey in the signed messages document;
 //                          the same device changes it until the survey closes
-//   POST /v1/forget        "Delete my data": a device's reports, replies, e-mail and survey answers, for the same key
+//   POST /v1/answer        what a user writes back to our reply, for the holder of the report's inbox key
+//   POST /v1/forget        "Delete my data": a device's reports, replies, what was written back to them, e-mail and
+//                          survey answers, for the same key
 // Only the app talks to it: requests without a "Keymotion/<version>" user
 // agent are refused (Cloudflare also turns away default library agents).
 
-import { clearForgotten, noteFailure, openIssues, purge, queueForget, queueRemoved, restGitHub, takeReplies } from "./inbox";
+import { clearForgotten, noteFailure, openIssues, postAnswers, purge, queueForget, queueRemoved, restGitHub, takeReplies } from "./inbox";
 import {
   cardNotEnough,
+  checkAnswer,
   checkEvents,
   checkReport,
   checkSurvey,
+  MAX_ANSWER_BYTES,
   MAX_SURVEY_BYTES,
   MAX_SURVEY_OPTIONS,
   OPTION_ID,
   sha256Hex,
   UNKNOWN_COUNTRIES,
+  type Answer,
   type EventBatch,
   type Report,
   type SurveyAnswer,
@@ -68,6 +73,10 @@ export const SAME_REPORT_HOURS = 24;
 export const SURVEY_ANSWERS_PER_DEVICE_PER_DAY = 10;
 export const SURVEY_ANSWERS_PER_HOUR = 600;
 export const SURVEY_ANSWERS_PER_DAY = 5_000;
+/** Answers to our replies: a conversation, not a feed. */
+export const ANSWERS_PER_DEVICE_PER_DAY = 10;
+export const ANSWERS_PER_HOUR = 200;
+export const ANSWERS_PER_DAY = 1_000;
 
 const json = (body: unknown, status = 200, cache = "no-store"): Response =>
   new Response(JSON.stringify(body), {
@@ -231,13 +240,48 @@ export async function myReplies(db: D1Database, raw: unknown): Promise<Response>
   const hash = await sha256Hex(body.key);
   const { results } = await db
     .prepare(
-      `SELECT r.id AS report, r.kind, r.created_at AS sent, r.status, p.body AS reply, p.created_at AS answered, p.solved_in AS solvedIn
+      `SELECT r.id AS report, r.kind, r.created_at AS sent, r.status, p.body AS reply, p.created_at AS answered, p.solved_in AS solvedIn,
+         p.asks AS asks
        FROM reports r LEFT JOIN replies p ON p.report_id = r.id
        WHERE r.device = ?1 AND r.inbox_hash = ?2 ORDER BY r.id, p.id`,
     )
     .bind(body.device, hash)
     .all();
   return json({ ok: true, items: results });
+}
+
+const answerCounter = (device: string, keyHash: string) => `answer:${device}:${keyHash}`;
+
+/** A user's answer to our reply on one of their reports: only with the key
+ *  the report was sent with, and only where there is a reply to answer (404
+ *  otherwise, the same for both, so report numbers tell no one anything).
+ *  The hourly job puts it on the report's issue. */
+export async function storeAnswer(db: D1Database, a: Answer, now: Date): Promise<Response> {
+  const hash = await sha256Hex(a.key);
+  const report = await db
+    .prepare(
+      `SELECT id FROM reports r WHERE id = ?1 AND device = ?2 AND inbox_hash = ?3
+         AND EXISTS (SELECT 1 FROM replies p WHERE p.report_id = r.id)`,
+    )
+    .bind(a.report, a.device, hash)
+    .first<{ id: number }>();
+  if (!report) return json({ ok: false, error: "no such report" }, 404);
+  const since = new Date(now.getTime() - SAME_REPORT_HOURS * 3600_000).toISOString();
+  const same = await db
+    .prepare("SELECT 1 FROM answers WHERE report_id = ?1 AND body = ?2 AND created_at > ?3 LIMIT 1")
+    .bind(a.report, a.text, since)
+    .first();
+  if (same) return json({ ok: true, duplicate: true });
+  const own = { name: answerCounter(a.device, hash), max: ANSWERS_PER_DEVICE_PER_DAY };
+  const full = await take(
+    db,
+    [own, { name: `answer-hour:${now.toISOString().slice(0, 13)}`, max: ANSWERS_PER_HOUR }, { name: "answer-day", max: ANSWERS_PER_DAY }],
+    today(now),
+  );
+  if (full === own) return json({ ok: false, error: "too many answers today" }, 429);
+  if (full) return json({ ok: false, error: "busy" }, 503);
+  await db.prepare("INSERT INTO answers (report_id, created_at, body) VALUES (?1, ?2, ?3)").bind(a.report, now.toISOString(), a.text).run();
+  return json({ ok: true });
 }
 
 /** The per-device survey counter: the device number with the inbox key's
@@ -346,6 +390,7 @@ export async function forget(db: D1Database, raw: unknown, now: Date): Promise<R
   // number, which anyone can claim).
   await queueForget(db, "device = ?2 AND inbox_hash = ?3", [body.device, hash], now);
   await db.prepare("DELETE FROM replies WHERE report_id IN (SELECT id FROM reports WHERE device = ?1 AND inbox_hash = ?2)").bind(body.device, hash).run();
+  await db.prepare("DELETE FROM answers WHERE report_id IN (SELECT id FROM reports WHERE device = ?1 AND inbox_hash = ?2)").bind(body.device, hash).run();
   const removed = await db
     .prepare("DELETE FROM reports WHERE device = ?1 AND inbox_hash = ?2 RETURNING id, device, issue_number, comment_id")
     .bind(body.device, hash)
@@ -353,7 +398,7 @@ export async function forget(db: D1Database, raw: unknown, now: Date): Promise<R
   // A report the hourly job put on GitHub after the queue above was written:
   // its comment goes too.
   await queueRemoved(db, removed.results, now);
-  await db.prepare("DELETE FROM counters WHERE name = ?1").bind(`reports:${body.device}:${hash}`).run();
+  await db.prepare("DELETE FROM counters WHERE name IN (?1, ?2)").bind(`reports:${body.device}:${hash}`, answerCounter(body.device, hash)).run();
   return json({ ok: true, deleted: removed.results.length });
 }
 
@@ -470,6 +515,11 @@ export async function handle(req: Request, env: Env, now = new Date()): Promise<
       if (!checked.ok) return json({ ok: false, error: checked.error }, 400);
       return await storeSurvey(env.DB, checked.value, now);
     }
+    if (req.method === "POST" && url.pathname === "/v1/answer") {
+      const checked = checkAnswer(await readJson(req, MAX_ANSWER_BYTES));
+      if (!checked.ok) return json({ ok: false, error: checked.error }, 400);
+      return await storeAnswer(env.DB, checked.value, now);
+    }
     if (req.method === "POST" && url.pathname === "/v1/inbox/mine") {
       return await myReplies(env.DB, await readJson(req, 2 * 1024));
     }
@@ -504,6 +554,7 @@ export default {
     const gh = restGitHub(env.GITHUB_TOKEN, env.INBOX_REPO);
     await step("forget", () => clearForgotten(env.DB, gh));
     await step("forward", () => openIssues(env.DB, gh));
+    await step("answers", () => postAnswers(env.DB, gh));
     await step("replies", () => takeReplies(env.DB, gh));
   },
 } satisfies ExportedHandler<Env>;

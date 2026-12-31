@@ -1040,6 +1040,31 @@ async fn inbox_answer(
     .map_err(|e| e.to_string())?
 }
 
+/// Write back to a reply (only on Send) and keep it (messages/mod.rs
+/// `write_back`, with the codes of its errors).
+#[tauri::command]
+async fn inbox_write(
+    app: AppHandle,
+    inbox: State<'_, Arc<messages::Inbox>>,
+    usage: State<'_, Arc<usage::Usage>>,
+    id: String,
+    text: String,
+    lang: String,
+) -> Result<messages::InboxState, String> {
+    let (inbox, usage) = (inbox.inner().clone(), usage.inner().clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        inbox.set_lang(&lang);
+        let identity = usage.identity();
+        inbox.write_back(&id, &text, now_ms(), &identity.number, &identity.inbox_key, |body| {
+            usage::client::post_json("/v1/answer", body)
+        })?;
+        messages::count("inbox.answer", &id);
+        Ok(told_inbox_state(&app, &inbox))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Settings › Inbox.
 #[tauri::command]
 fn inbox_settings(
@@ -2686,6 +2711,7 @@ pub fn run() {
             inbox_mark,
             inbox_remove,
             inbox_answer,
+            inbox_write,
             inbox_settings,
             inbox_action,
             keyboards,

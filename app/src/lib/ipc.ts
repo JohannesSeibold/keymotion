@@ -1182,6 +1182,23 @@ export async function inboxAnswer(id: string, options: string[], comment: string
   return invoke<InboxState>("inbox_answer", { id, options, comment, lang });
 }
 
+/** Write back to a reply: the text goes with the reply's report. Only the
+ *  Send button calls this. */
+export async function inboxWrite(id: string, text: string, lang: string): Promise<InboxState> {
+  if (import.meta.env.DEV && !inTauri) {
+    await mockDelay(500);
+    const item = mockInboxItem(id);
+    const fail = new URLSearchParams(location.search).get("inboxFail");
+    if (fail === "gone" || item.kind !== "reply") throw "answer gone";
+    if (fail !== null) throw (MOCK_SURVEY_FAILS[fail] ?? "survey offline: test").replace(/^survey/, "answer");
+    if (!text.trim()) throw "answer empty";
+    item.written = [...item.written, { text: text.trim(), sentMs: Date.now() }];
+    item.read = true;
+    return mockInboxState();
+  }
+  return invoke<InboxState>("inbox_write", { id, text, lang });
+}
+
 /** Settings › Inbox: announcements and surveys, the Windows notification. */
 export async function inboxSettings(settings: InboxSettings): Promise<InboxSettings> {
   if (import.meta.env.DEV && !inTauri) {
@@ -1223,7 +1240,7 @@ const mockInboxListeners = new Set<(change: InboxChanged) => void>();
 let mockInbox: { items: InboxItem[]; settings: InboxSettings } | null = null;
 
 function mockInboxMessage(m: Partial<InboxItem> & Pick<InboxItem, "id" | "kind" | "title" | "body" | "publishedMs">): InboxItem {
-  return { important: false, expiresMs: null, read: false, actions: [], survey: null, answer: null, reportId: null, ...m };
+  return { important: false, expiresMs: null, read: false, actions: [], survey: null, answer: null, reportId: null, asks: false, written: [], ...m };
 }
 
 function mockInboxData() {
@@ -1299,6 +1316,21 @@ function mockInboxData() {
     }),
   ];
   if (later !== "reply") items.unshift(reply);
+  // `?inbox=asks`: a reply that asks something.
+  if (q.get("inbox") === "asks") {
+    items.unshift(
+      mockInboxMessage({
+        id: "reply:4:3",
+        kind: "reply",
+        title: "A question about your report",
+        body: "Thanks for the details. Does your keyboard have a screen, and which keys light up when you save?",
+        publishedMs: now - hour,
+        actions: [{ label: "Open report", do: "report:4" }],
+        reportId: "4",
+        asks: true,
+      }),
+    );
+  }
   mockInbox = { items: q.get("inbox") === "empty" ? [] : items, settings: { announcements: "on", windowsNotice: true } };
   if (later) {
     window.setTimeout(() => {
