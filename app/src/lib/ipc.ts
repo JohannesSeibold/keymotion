@@ -117,7 +117,7 @@ export async function refreshKeyboards(): Promise<void> {
 }
 
 export async function getUiEnvironment(): Promise<UiEnvironment> {
-  if (import.meta.env.DEV && !inTauri) return { appVersion: __APP_VERSION__, mica: false, osBuild: 0 };
+  if (import.meta.env.DEV && !inTauri) return { appVersion: __APP_VERSION__, mica: false, osBuild: 0, dataSinceMs: null };
   return invoke<UiEnvironment>("ui_environment");
 }
 
@@ -136,7 +136,8 @@ export const mockStore = () => new URLSearchParams(location.search).get("channel
 /** …with the GitHub copy installed beside it: `?channel=store&githubCopy=1`. */
 export const mockGithubCopy = () => mockStore() && new URLSearchParams(location.search).get("githubCopy") === "1";
 
-/** Windows' startup settings or the Store's updates page (the Store build). */
+/** Windows' startup settings, or the Store's updates page or rating window
+ *  (the Store build). */
 export async function openWindowsPage(page: WindowsPage): Promise<void> {
   if (import.meta.env.DEV && !inTauri) {
     console.info("would open", page);

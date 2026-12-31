@@ -186,6 +186,7 @@ function MessageList({ items, empty }: { items: InboxItem[]; empty: string }) {
                   <span className="min-w-0 flex-1 truncate text-[12.5px] leading-[18px] text-ink-2 [overflow-wrap:anywhere]">{previewLine(item.body)}</span>
                   {!item.read && <span className="h-2 w-2 shrink-0 rounded-full bg-signal" aria-hidden />}
                 </span>
+                {item.asks && item.written.length === 0 && <span className="text-[12px] leading-[18px] font-medium text-signal">{t("inbox.reply.awaited")}</span>}
               </span>
             </button>
           </li>

@@ -1096,6 +1096,9 @@ pub struct UiEnvironment {
     /// Windows 11 Mica backdrop is active behind the webview.
     pub mica: bool,
     pub os_build: u32,
+    /// Since when Keymotion's data is on this computer (ms), if Windows
+    /// says: the Store build asks for a rating only after a while.
+    pub data_since_ms: Option<f64>,
 }
 
 /// Running in the background (tray.rs).
@@ -1129,6 +1132,8 @@ pub enum WindowsPage {
     StoreUpdates,
     /// Settings › Apps › Installed apps.
     InstalledApps,
+    /// Microsoft Store: the window to rate Keymotion.
+    StoreReview,
 }
 
 /// The tray menu's words and the background notice, in the UI language.

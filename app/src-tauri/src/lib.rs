@@ -81,7 +81,7 @@ use pomodoro::{PomodoroAction, PomodoroHandle};
 use profiles::{PartLoaded, ProfilePart, ProfileParts, ProfileSaved, ProfileStore, ProfilesState};
 use reminders::RemindersHandle;
 use screen_lib::ScreenLibrary;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -1737,14 +1737,21 @@ async fn background_configure(
     tauri::async_runtime::spawn_blocking(move || background.configure(settings)).await.map_err(|e| e.to_string())?
 }
 
-/// Open Windows' startup settings or the Store's updates page (the Store
-/// build; fixed addresses only).
+/// When `dir` was made (ms since 1970).
+fn created_ms(dir: &Path) -> Option<f64> {
+    let made = std::fs::metadata(dir).ok()?.created().ok()?;
+    Some(made.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as f64)
+}
+
+/// Open Windows' startup settings, or the Store's updates page or rating
+/// window (the Store build; fixed addresses only).
 #[tauri::command]
 fn open_windows_page(page: WindowsPage) -> Result<(), String> {
     kb_winsys::shell::open_windows_page(match page {
         WindowsPage::StartupApps => kb_winsys::shell::WindowsPage::StartupApps,
         WindowsPage::StoreUpdates => kb_winsys::shell::WindowsPage::StoreUpdates,
         WindowsPage::InstalledApps => kb_winsys::shell::WindowsPage::InstalledApps,
+        WindowsPage::StoreReview => kb_winsys::shell::WindowsPage::StoreReview,
     })
 }
 
@@ -2590,8 +2597,13 @@ pub fn run() {
             let build = os_build();
             tracing::info!(%version, os_build = build, "app started");
             let mica = apply_backdrop(&window, build);
-            app.manage(UiEnvironment { app_version: app.package_info().version.to_string(), mica, os_build: build });
             let config_dir = app.path().app_config_dir().map_err(|e| tracing::warn!("no config directory: {e}")).ok();
+            app.manage(UiEnvironment {
+                app_version: app.package_info().version.to_string(),
+                mica,
+                os_build: build,
+                data_since_ms: config_dir.as_deref().and_then(created_ms),
+            });
             let calibration = config_dir.as_deref().map(settings::load_calibration).unwrap_or_default();
             let library = Arc::new(Mutex::new(ScreenLibrary::open(config_dir.as_deref())));
             app.manage(Arc::new(Mutex::new(ProfileStore::open(config_dir.as_deref()))));
