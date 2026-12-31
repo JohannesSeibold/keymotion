@@ -192,6 +192,7 @@ export const SCENARIOS = [
       h.check((await h.page(`return ${NOW}.defaultOrder;`)) === true, "Undo brought the default order back");
       await tap("[data-now-close]");
       await tap('[data-nav="gauges"]');
+      await h.until(`!!document.querySelector("[data-covered-front]")`, "the note that another light covers them");
       await tap("[data-covered-front]");
       await settles(h, SHOWN_NOW, "gauges", "the page's Bring forward");
       h.check(true, "the gauges' page says they are covered and brings them forward");
