@@ -770,7 +770,6 @@ mod tests {
             updated_ms: 1.0,
             model_id: MODEL.into(),
             lighting: None,
-            light_order: None,
             keymap: None,
             macros: Some(Vec::new()),
             screen: None,
