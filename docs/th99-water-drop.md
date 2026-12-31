@@ -5,7 +5,7 @@ This branch adds temporary reactive effects to **Lighting → Live effects** on 
 ## Try it
 
 1. Close the other keyboard utilities, including any standalone preview. Connect the TH99 with a USB data cable and select USB on the keyboard.
-2. Open **Lighting → Live effects**. Select **Water drop**. Press **G** or click a key in the drawing. Try a key near the edge. The wave ends at the selected radius and never wraps.
+2. Open **Lighting → Live effects** and select **Water drop**. From the **Effects** tab, the **Water drop → Live effects** button opens it directly. Press **G** or click a key in the drawing. The center starts in your chosen color and fades without a white flash. Try a key near the edge. The wave ends at the selected radius and never wraps.
 3. Use **Spread speed** and **Glow time per key**. Try 8 keys/s and 180 ms at radius 3. Press a key again after an adjustment. A wide key counts from its center.
 4. Enable **Test on keyboard** to see it on the hardware. If live lighting is locked, click **Open the guide**. At **Live lighting**, the guide suggests Music mode. You can stay on **Lighting → Live effects** to test the same live channel. Confirm only what worked.
 5. Press **Esc**, change tabs or switch windows to stop. After switching windows the USB test stays off until you turn it on again.

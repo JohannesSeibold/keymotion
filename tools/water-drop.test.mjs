@@ -28,6 +28,27 @@ test("the TH99 uses physical positions, including German ISO and the separate nu
   assert.equal(key("Unidentified"), undefined);
 });
 
+test("water drop starts in the chosen color and never adds white while fading", () => {
+  const source = key("KeyG");
+  for (const [color, r, g, b] of [
+    ["#139FFF", 19, 159, 255], ["#FF4400", 255, 68, 0],
+    ["#0000FF", 0, 0, 255], ["#00FF00", 0, 255, 0],
+    ["#010203", 1, 2, 3], ["#FFFFFF", 255, 255, 255],
+  ]) {
+    const drops = new WaterDrops(keys);
+    drops.pulse(source, 0, WATER_DROP, { ...DEFAULTS, color });
+    assert.deepEqual(drops.frame(0), [{ led: source.led, r, g, b }]);
+    for (let t = 0; t <= 560; t += 10) {
+      for (const p of drops.frame(t)) {
+        assert.ok(p.r <= r && p.g <= g && p.b <= b, color + " at " + t);
+      }
+    }
+  }
+  const dark = new WaterDrops(keys);
+  dark.pulse(source, 0, WATER_DROP, { ...DEFAULTS, color: "#000000" });
+  assert.deepEqual(dark.frame(0), []);
+});
+
 test("all 103 water drop origins reach exactly the selected neighbors at every speed", () => {
   for (const source of keys) {
     for (const radius of [1, 2, 3]) {

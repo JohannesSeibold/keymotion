@@ -310,6 +310,17 @@ function EffectsTab({ kb, canWrite, mirror, openLive }: {
               {t("light.effects")}
               <span className="count num">{catalog.length}</span>
             </span>
+            {openLive && (
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => openLive(WATER_DROP)}
+                data-water-drop-shortcut
+              >
+                <Droplet size={15} aria-hidden />
+                {t("light.drop.title")} → {t("light.drop.tab")}
+              </button>
+            )}
           </h2>
           <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
             {off && card(off)}

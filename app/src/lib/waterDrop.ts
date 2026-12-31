@@ -105,8 +105,7 @@ export class WaterDrops {
         if (effect === 6 || effect === 8) {
           return gain * 255 * (0.5 + 0.5 * Math.cos(2 * Math.PI * (hue - (16 - shift) / 24)));
         }
-        const c = (color >> shift) & 255;
-        return gain * (c + (effect === WATER_DROP && d === 0 ? (255 - c) * 0.39 : 0));
+        return gain * ((color >> shift) & 255);
       };
       flashes.push({ led: light.led, start, r: channel(16), g: channel(8), b: channel(0) });
       end = Math.max(end, start + glowMs);
