@@ -2551,6 +2551,7 @@ export const tr: Messages = {
   "data.section.keyboardSettings": "Bu bilgisayardaki kaydın yerini alır; klavyeye bir şey yazılmaz.",
   // --- On the keyboard now (components/nowkeys)
   "now.title": "Şu an klavyede",
+  "now.short": "Şu an klavyede",
   "now.why": "Neden?",
   "now.live": "Canlı: {name}",
   "now.close": "Kapat",

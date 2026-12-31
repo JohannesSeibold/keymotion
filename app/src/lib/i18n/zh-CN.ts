@@ -2493,6 +2493,7 @@ export const zhCN: Partial<Messages> = {
   "data.section.keyboardSettings": "替换这台电脑上的记录；不会写入键盘。",
   // --- On the keyboard now (components/nowkeys)
   "now.title": "当前键盘灯光",
+  "now.short": "当前键盘灯光",
   "now.why": "为什么？",
   "now.live": "实时：{name}",
   "now.close": "关闭",

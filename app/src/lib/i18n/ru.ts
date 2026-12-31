@@ -2496,6 +2496,7 @@ export const ru: Partial<Messages> = {
   "data.section.keyboardSettings": "Заменит запись на этом компьютере; в клавиатуру ничего не записывается.",
   // --- On the keyboard now (components/nowkeys)
   "now.title": "Сейчас на клавиатуре",
+  "now.short": "На клавишах",
   "now.why": "Почему?",
   "now.live": "Сейчас: {name}",
   "now.close": "Закрыть",

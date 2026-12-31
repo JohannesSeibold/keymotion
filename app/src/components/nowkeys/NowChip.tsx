@@ -5,7 +5,7 @@
 import { ChevronRight } from "lucide-react";
 import type { SyntheticEvent } from "react";
 import type { KeyboardInfo } from "../../bindings/KeyboardInfo";
-import { useT } from "../../lib/i18n";
+import { useT, type Translate } from "../../lib/i18n";
 import { useMirror } from "../../lib/mirror";
 import { useNowPanel } from "../../lib/nowPanel";
 import { useActiveKeyboard } from "../../lib/store";
@@ -15,10 +15,10 @@ import { Cap } from "./parts";
 import { useNow, type Now } from "./useNow";
 
 /** The menu's second line. */
-export function lineOf(now: Now, title: string, t: ReturnType<typeof useT>): { text: string; fresh: boolean } {
+function lineOf(now: Now, t: Translate): { text: string; plain: boolean; fresh: boolean } {
   const last = now.past[0];
-  if (now.over.length || !last) return { text: now.away || now.stop || now.over.length ? now.said.sub : `${title} · ${now.said.sub}`, fresh: false };
-  return { text: t(last.missed ? "now.missedShort" : "now.justNow", { name: last.short, time: last.time }), fresh: true };
+  if (now.over.length || !last) return { text: now.said.sub, plain: !now.away && !now.stop && !now.over.length, fresh: false };
+  return { text: t(last.missed ? "now.missedShort" : "now.justNow", { name: last.short, time: last.time }), plain: false, fresh: true };
 }
 
 export function NowChip({ collapsed, showTip, hideTip }: { collapsed: boolean; showTip: (text: string) => (e: SyntheticEvent<HTMLElement>) => void; hideTip: () => void }) {
@@ -32,8 +32,8 @@ export function NowChip({ collapsed, showTip, hideTip }: { collapsed: boolean; s
   // A keyboard sold without key lights has nothing to say here.
   if (!now || now.away === "lacks") return null;
   const title = t("now.title");
-  const line = lineOf(now, title, t);
-  const full = `${title}: ${now.said.name}, ${line.text.replace(`${title} · `, "")}`;
+  const line = lineOf(now, t);
+  const full = `${title}: ${now.said.name}, ${line.text}`;
   const mark = (line.fresh ? now.past[0]?.light : now.over[0]) ?? null;
   return (
     <div className={`now-chip ${collapsed ? "is-narrow" : ""}`} data-open={open || undefined}>
@@ -61,6 +61,7 @@ export function NowChip({ collapsed, showTip, hideTip }: { collapsed: boolean; s
             <span className="flex min-w-0 flex-1 flex-col text-left">
               <span className="truncate text-[14px] leading-5 font-semibold">{now.said.name}</span>
               <span className={`num truncate text-[12px] leading-4 ${line.fresh ? "text-ink" : "text-ink-2"}`} data-now-line>
+                {line.plain && `${t("now.short")} · `}
                 {line.text}
               </span>
             </span>

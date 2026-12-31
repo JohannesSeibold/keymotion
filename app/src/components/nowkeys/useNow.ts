@@ -181,14 +181,17 @@ export function useNow(ticking = false): Now | null {
     return () => window.clearTimeout(id);
   }, [state, seenMs, clock]);
 
-  const counts = ticking && timer?.status === "running" && !!state && showing(state).main === "timer";
+  const timed = !!state && showing(state).main === "timer";
+  const counts = ticking && timed && timer?.status === "running";
   const [, tick] = useState(0);
   useEffect(() => {
     if (!counts) return;
     const id = window.setInterval(() => tick((n) => n + 1), 1000);
     return () => window.clearInterval(id);
   }, [counts]);
-  const left = timer ? fmtClock(remainingNow(timer)) : "";
+  // Changes every second, but only while the sentence says it.
+  const left = timed && timer ? fmtClock(remainingNow(timer)) : "";
+  const phase = timer?.phase;
 
   return useMemo(() => {
     if (!state) return null;
@@ -232,7 +235,7 @@ export function useNow(ticking = false): Now | null {
       const info = LIGHTS[main];
       said = {
         name: main === "nudges" ? t("now.one.nudges") : agent ? agent.agent : nameOf(main, t),
-        sub: main === "timer" ? t(timer?.phase === "focus" ? "pomo.phase.focus" : "pomo.phase.break") : reason(main, what, t),
+        sub: main === "timer" ? t(phase === "focus" ? "pomo.phase.focus" : "pomo.phase.break") : reason(main, what, t),
         say,
         more: main === "gauges" ? t("now.more.gauges") : brief ? t("now.more.brief") : null,
         icon: info.icon,
@@ -322,8 +325,7 @@ export function useNow(ticking = false): Now | null {
       next.push({ key: "own", light: null, when: t("now.last"), what: own, why: t("now.last.why"), warn: false, front: null });
 
     return { state, away, main, over, stop, said, past: just.map(past), log: log.map(past), next };
-  // `left` changes every second, but only while the sentence says it.
-  }, [state, away, timer?.phase, counts ? left : "", reminders, anyOn, clock, seenMs, t, locale]);
+  }, [state, away, phase, left, reminders, anyOn, clock, seenMs, t, locale]);
 }
 
 /** The lights of the whole keyboard that hide `light` now, for its page. */

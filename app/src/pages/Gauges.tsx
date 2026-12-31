@@ -28,6 +28,8 @@ export function Gauges({ kb }: { kb: KeyboardInfo }) {
   const usb = kb.connection === "usb" && kb.hasCommandChannel;
   const s = useGauges((x) => x.state);
   const configure = useGauges((x) => x.configure);
+  // On, but another light covers the keyboard (the order is the user's).
+  const hiddenBy = useHiddenBy("gauges");
   const [picking, setPicking] = useState(false);
   // Colour drags fire many changes: show them at once, save the latest
   // shortly after.
@@ -68,8 +70,6 @@ export function Gauges({ kb }: { kb: KeyboardInfo }) {
   const pct = (v: number | null) => (v == null ? t("gauges.r.none") : percent(Math.round(v)));
   const micKey = geometry?.keys.find((k) => k.id === shown.micKey);
   const micLed = micKey?.led;
-  // On, but another light covers the keyboard (the order is the user's).
-  const hiddenBy = useHiddenBy("gauges");
 
   return (
     <div className="flex flex-col gap-6" data-gauges>

@@ -154,6 +154,63 @@ export const SCENARIOS = [
     },
   },
   {
+    // "On the keyboard now": who lights the keys, in the real device part,
+    // and a new order that the page and the keyboard follow at once.
+    name: "on-keys",
+    sim: "aa769",
+    short: true,
+    async run(h) {
+      const tap = tapper(h);
+      const NOW = `(await window.__TAURI_INTERNALS__.invoke("on_keys_state"))`;
+      const SHOWN_NOW = `${NOW}.lights.find((l) => !l.hidden)?.light ?? null`;
+      const CHIP = `document.querySelector("[data-now-chip]")?.dataset.nowChip ?? null`;
+      const PLACES = `[...document.querySelectorAll("[data-now-row]")].map((r) => r.dataset.nowRow)`;
+      await h.until(`${KEYBOARDS}.find((k) => k.modelId === "ajazz-ak980-pro") ?? null`, "the simulated AK980 PRO", 40000);
+      await settles(h, CHIP, "own", "the menu says the keyboard shows its own light");
+      const gauges = await h.invoke("gauges_state");
+      await h.invoke("gauges_configure", { settings: { ...gauges.settings, enabled: true } });
+      await settles(h, SHOWN_NOW, "gauges", "the gauges light the keys");
+      await settles(h, CHIP, "gauges", "the menu names them");
+      h.check(true, "the gauges are on the keys, and the menu says so");
+
+      // The timer covers them; the panel says who waits.
+      await tap("[data-now-chip]");
+      await tap("[data-now-order]");
+      await tap("[data-now-timer]");
+      await settles(h, SHOWN_NOW, "timer", "the timer covers the gauges");
+      await tap("[data-now-back]");
+      await settles(h, `document.querySelector("[data-now-said]")?.dataset.nowSaid ?? null`, "timer", "the panel names the timer");
+      await h.until(`!!document.querySelector('[data-now-front="gauges"]')`, "the gauges wait, with Bring forward");
+      await tap('[data-now-front="gauges"]');
+      await settles(h, SHOWN_NOW, "gauges", "the gauges are in front");
+      await settles(h, CHIP, "gauges", "the menu follows");
+      h.check((await h.page(`return ${NOW}.defaultOrder;`)) === false, "Bring forward put the gauges over the running timer");
+
+      // Undo, and the gauges' own page says that the timer covers them.
+      await tap("[data-now-undo]");
+      await settles(h, SHOWN_NOW, "timer", "Undo gives the timer its place back");
+      h.check((await h.page(`return ${NOW}.defaultOrder;`)) === true, "Undo brought the default order back");
+      await tap("[data-now-close]");
+      await tap('[data-nav="gauges"]');
+      await tap("[data-covered-front]");
+      await settles(h, SHOWN_NOW, "gauges", "the page's Bring forward");
+      h.check(true, "the gauges' page says they are covered and brings them forward");
+
+      // The default order again, from the order itself.
+      await tap("[data-now-chip]");
+      await tap("[data-now-order]");
+      await settles(h, `${PLACES}.indexOf("gauges") < ${PLACES}.indexOf("timer")`, true, "the list shows the new order");
+      await tap("[data-now-reset]");
+      await settles(h, `${NOW}.defaultOrder`, true, "the default order");
+      await settles(h, `${PLACES}.indexOf("gauges") > ${PLACES}.indexOf("timer")`, true, "the list follows");
+      await tap("[data-now-timer]");
+      await settles(h, SHOWN_NOW, "gauges", "the timer ended");
+      await h.invoke("gauges_configure", { settings: { ...gauges.settings, enabled: false } });
+      await settles(h, CHIP, "own", "the keyboard's own light again");
+      h.check(true, "with everything off, the keyboard's own light is named");
+    },
+  },
+  {
     // A model owners saw work, except its keys: those wait for the guide.
     name: "v2pro",
     sim: "aa8802",

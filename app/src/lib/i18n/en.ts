@@ -2560,6 +2560,7 @@ export const en = {
   "data.section.keyboardSettings": "Replaces this computer's record; nothing is written to the keyboard.",
   // --- On the keyboard now (components/nowkeys)
   "now.title": "On the keyboard now",
+  "now.short": "On the keys",
   "now.why": "Why?",
   "now.live": "Live: {name}",
   "now.close": "Close",
