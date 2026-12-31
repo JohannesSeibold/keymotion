@@ -8,6 +8,8 @@
 
 ## [未发布]
 
+## [1.4.2] - 2026-12-31
+
 ### 新增
 
 - **当前键盘灯光：** 许多功能都会点亮按键，以前看不出是哪一个。现在 Keymotion 会在每个页面上说明：谁正在使用按键灯光、谁已开启但在等待以及原因、刚才亮过什么。你可以在同一个地方开启或关闭它们，并按自己的需要调整顺序。
@@ -310,7 +312,8 @@ Keymotion 换上了 Windows 11 风格的新外观，还带来了新工具：音�
 - **屏幕**：以“…”结尾的歌曲、会议或提醒标题，不再以最小字号绘制。
 - **安装程序**：从 GitHub 在已安装的副本上再次安装 Keymotion 时，不会再关闭**开机时启动 Keymotion**。
 
-[未发布]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[未发布]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.2...develop
+[1.4.2]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.2
 [1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1

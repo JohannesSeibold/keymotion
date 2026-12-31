@@ -17,6 +17,8 @@
 
 ## [Не выпущено]
 
+## [1.4.2] - 2026-12-31
+
 ### Добавлено
 
 - **Сейчас на клавиатуре:** клавиши подсвечивают многие функции, и было
@@ -786,7 +788,8 @@ AK980 PRO стоит новая прошивка AJAZZ 769, Keymotion тепер
   установленной копии больше не выключает **Запускать Keymotion при
   включении компьютера**.
 
-[Не выпущено]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[Не выпущено]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.2...develop
+[1.4.2]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.2
 [1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
