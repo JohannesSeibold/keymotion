@@ -636,6 +636,13 @@ export const en = {
 
   "light.tab.effects": "Effects",
   "light.tab.perKey": "Per-key color",
+  "light.drop.title": "Water drop",
+  "light.drop.hint": "Press a key or click it here. The wave travels up to three keys from where you press.",
+  "light.drop.live": "Test on keyboard",
+  "light.drop.stop": "USB only. Press Esc or switch windows to stop. The effect isn't saved to the keyboard.",
+  "light.drop.radius": "Radius in keys",
+  "light.drop.locked": "Live lighting is unavailable. Check the keyboard's test guide.",
+  "light.drop.error": "The preview stopped. Check the USB cable and try again.",
   "light.mirror.on": "Live from your keyboard",
   "light.mirror.off": "Preview",
   "light.effects": "Built-in effects",

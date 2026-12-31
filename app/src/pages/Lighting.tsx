@@ -2,6 +2,7 @@ import {
   AudioLines,
   BoxSelect,
   Check,
+  Droplet,
   Eraser,
   Keyboard,
   MousePointer2,
@@ -44,6 +45,8 @@ import { useGauges } from "../lib/gauges";
 import { useMusic } from "../lib/music";
 import { useMirror } from "../lib/mirror";
 import { useApp } from "../lib/store";
+import { TH99_ISO_DE } from "../lib/waterDrop";
+import { WaterDropPanel } from "./WaterDropPanel";
 
 /**
  * Labels for direction codes 0 and 1, by how the effect moves. Measured on
@@ -65,13 +68,18 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
   const t = useT();
   const { tab, setTab } = useLighting();
   const usb = kb.connection === "usb" && kb.hasCommandChannel;
+  // Preview only. Do not put an animation in the saved lighting settings.
+  const [previewFor, setPreviewFor] = useState<string | null>(null);
+  const th99 = usb && kb.modelId === TH99_ISO_DE && !!kb.geometry;
+  const drop = th99 && previewFor === kb.key;
+  const activeTab = drop ? "water-drop" : th99 ? "effects" : tab;
   // Over the 2.4 GHz receiver: the built-in effects only, saved with Save,
   // once the registry offers them there; nothing live, no colour read-back.
   const radio = kb.connection === "dongle" && featureAvailable("lighting.effect", kb.features, kb.connection);
   const answering = kb.link === "answering";
   // Without the key layout nothing is drawn, and no live light runs.
   const drawn = !!kb.geometry;
-  const mirror = useMirror(usb && drawn && tab === "effects", kb.protocol);
+  const mirror = useMirror(usb && drawn && activeTab === "effects", kb.protocol);
   const perKey = useLighting((s) => s.perKey);
   // The gauges draw the keys while on: the saved lighting does not show.
   const gaugesOn = useGauges((s) => !!s.state?.settings.enabled);
@@ -83,15 +91,20 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
     <div className="@container flex flex-col gap-5">
       <header>
         <h1 className="page-title">{t("nav.lighting")}</h1>
-        <p className="page-desc">{t("light.desc")}</p>
-        <Tabs
+        <p className="page-desc">{t(drop ? "light.drop.hint" : "light.desc")}</p>
+        <Tabs<"effects" | "per-key" | "water-drop">
           className="mt-3.5"
           label={t("nav.lighting")}
-          value={tab}
-          onChange={setTab}
+          value={activeTab}
+          onChange={(next) => {
+            setPreviewFor(next === "water-drop" ? kb.key : null);
+            if (next !== "water-drop") setTab(next);
+          }}
           options={[
             { value: "effects", label: t("light.tab.effects"), icon: Sparkles },
-            { value: "per-key", label: t("light.tab.perKey"), icon: Keyboard },
+            th99
+              ? { value: "water-drop", label: t("light.drop.title"), icon: Droplet }
+              : { value: "per-key", label: t("light.tab.perKey"), icon: Keyboard },
           ]}
         />
       </header>
@@ -140,9 +153,11 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
         />
       )}
 
-      {tab === "per-key" && isFamily(kb.modelId) ? (
+      {drop && kb.geometry ? (
+        <WaterDropPanel key={kb.key} kb={kb} geometry={kb.geometry} />
+      ) : activeTab === "per-key" && isFamily(kb.modelId) ? (
         <FamilyNote kb={kb} missing="keys" />
-      ) : tab === "effects" ? (
+      ) : activeTab === "effects" ? (
         <EffectsTab key="effects" kb={kb} canWrite={usb || (radio && answering)} mirror={mirror} />
       ) : (
         <PerKeyTab key="per-key" kb={kb} usb={usb} perKey={perKey} />

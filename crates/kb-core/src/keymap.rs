@@ -45,7 +45,8 @@ pub fn canonical(
             }
             return Err(KeymapError::FnLocked);
         }
-        let own = layer == Layer::Base && action == KeyAction::key(k.hid);
+        let default = k.consumer.map_or_else(|| KeyAction::key(k.hid), KeyAction::Consumer);
+        let own = layer == Layer::Base && action == default;
         if action != KeyAction::Default && !own {
             out.insert(led, action);
         }
@@ -56,7 +57,7 @@ pub fn canonical(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kb_protocol::sonix::keymap::{usage, MouseButton};
+    use kb_protocol::sonix::keymap::{consumer_by_id, usage, MouseButton};
 
     fn ak980() -> &'static Model {
         kb_devices::reference().unwrap()
@@ -71,6 +72,11 @@ mod tests {
         for m in kb_devices::catalogue().unwrap() {
             let Some(g) = &m.geometry else { continue };
             for k in &g.keys {
+                if let Some(code) = k.consumer {
+                    assert!(usage(k.hid).is_none() && k.hid != FN_USAGE);
+                    assert_eq!(consumer_by_id(&k.id).map(|u| u.code), Some(code), "{}: {}", m.id, k.id);
+                    continue;
+                }
                 let known = k.hid == FN_USAGE || usage(k.hid).is_some();
                 assert!(known, "{}: {} has unknown usage 0x{:02X}", m.id, k.id, k.hid);
                 if let Some(u) = usage(k.hid) {
@@ -79,6 +85,14 @@ mod tests {
             }
             assert_eq!(g.keys.iter().filter(|k| k.hid == FN_USAGE).count(), 1, "{}: one Fn key", m.id);
         }
+    }
+
+    #[test]
+    fn th99_media_keys_use_consumer_defaults_and_keep_distinct_positions() {
+        let model = kb_devices::catalogue().unwrap().iter().find(|m| m.id == "epomaker-th99-iso-de").unwrap();
+        let defaults = [(16, 0xE2), (15, 0xEA), (14, 0xE9), (109, 0x192)].map(|(led, c)| (led, KeyAction::Consumer(c)));
+        assert!(canonical(model, Layer::Base, defaults).unwrap().is_empty());
+        assert_eq!(canonical(model, Layer::Fn, defaults).unwrap().len(), 4);
     }
 
     #[test]

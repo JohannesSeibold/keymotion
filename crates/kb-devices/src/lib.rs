@@ -28,6 +28,7 @@ const MODEL_SOURCES: &[(&str, &str)] = &[
     ("aula-ea75-max", include_str!("../models/aula-ea75-max.toml")),
     ("aula-f108-pro", include_str!("../models/aula-f108-pro.toml")),
     ("aula-f75-max", include_str!("../models/aula-f75-max.toml")),
+    ("epomaker-th99-iso-de", include_str!("../models/epomaker-th99-iso-de.toml")),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -195,8 +196,12 @@ pub struct KeySpec {
     /// a mode that speaks it.
     #[serde(default)]
     pub aa: Option<u8>,
-    /// Default HID usage (keyboard page 0x07; 0xAF is the vendor Fn key).
+    /// Default keyboard usage (page 0x07), or the vendor's position code
+    /// for Fn (0xAF) and dedicated consumer keys.
     pub hid: u8,
+    /// The actual page 0x0C usage for a dedicated consumer key.
+    #[serde(default)]
+    pub consumer: Option<u16>,
     pub x: f32,
     pub y: f32,
     #[serde(default = "one")]
@@ -497,6 +502,32 @@ mod tests {
         assert_eq!(m.id, "ajazz-ak980-pro");
         assert_eq!(m.screen.as_ref().unwrap().width, 240);
         assert!(m.mode(ConnectionKind::Usb).is_some());
+    }
+
+    #[test]
+    fn th99_iso_de_only_matches_the_measured_cable() {
+        let p = InterfaceProbe {
+            vid: 0x05AC,
+            pid: 0x0250,
+            usage_page: 0xFF13,
+            product: Some("EPOMAKER TH99 Keyboard"),
+            bus: Bus::Usb,
+        };
+        let found = match_interface(models(), &p).unwrap();
+        assert_eq!(found.model.id, "epomaker-th99-iso-de");
+        assert_eq!(found.role, InterfaceRole::Command);
+        assert_eq!(found.mode.capabilities, [Capability::Lighting]);
+        assert!(!found.model.tested());
+        let keys = &found.model.geometry.as_ref().unwrap().keys;
+        assert_eq!(keys.len(), 103);
+        for (led, label) in [(60, "G"), (43, "Z"), (74, "Y"), (65, "Ö"), (66, "Ä"), (48, "Ü"), (111, "<")] {
+            assert!(keys.iter().any(|key| key.led == led && key.label == label));
+        }
+        for product in [None, Some("2.4G Wireless Receiver"), Some("Epomaker TH99PRO")] {
+            assert!(match_interface(models(), &InterfaceProbe { product, ..p.clone() }).is_none());
+        }
+        let other = match_interface(models(), &InterfaceProbe { pid: 0x024F, ..p }).unwrap();
+        assert_ne!(other.model.id, found.model.id);
     }
 
     #[test]

@@ -4,6 +4,8 @@
 
 <h1 align="center">Keymotion</h1>
 
+> **TH99 ISO-DE fork** · This branch adds [Water drop](docs/th99-water-drop.md) under Lighting for the wired German TH99. It runs in the focused preview only. The upstream downloads below do not contain this branch's changes.
+
 <p align="center">
   A free, open-source Windows app for keyboards from AJAZZ, AULA, EPOMAKER and other brands on the same SONiX platform,<br>
   such as the AJAZZ AK980 PRO, AK820 Pro and AULA F75 Max: lighting, key mapping, macros and your own GIFs on the keyboard's screen. No vendor software needed.<br>

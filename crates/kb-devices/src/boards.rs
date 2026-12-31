@@ -160,6 +160,7 @@ fn geometry(places: &[Place], keys: &HashMap<u8, &Key>) -> Result<Geometry, Mode
                 led: *led,
                 aa: Some(*aa),
                 hid,
+                consumer: None,
                 x: at(x),
                 y: at(y),
                 w: at(w),

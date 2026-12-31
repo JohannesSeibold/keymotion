@@ -1868,15 +1868,8 @@ impl Actor {
             }
             Request::SetLive(frame, by) => {
                 self.live_by = by;
-                if let Some(f) = &frame {
-                    let lit: Vec<String> = f
-                        .colors
-                        .iter()
-                        .filter(|(_, c)| *c != [0, 0, 0])
-                        .map(|(l, [r, g, b])| format!("{l}=#{r:02X}{g:02X}{b:02X}"))
-                        .collect();
-                    tracing::trace!(lit = lit.len(), sample = ?&lit[..lit.len().min(6)], level = f.level, "live frame");
-                }
+                // A reactive preview can reveal a pressed key through the LED position.
+                // Keep frame contents out of logs even at trace level.
                 match (&frame, &self.live) {
                     (None, Some(_)) if self.has_layer() => {
                         tracing::debug!("live preview stopped; the background layer shows again")

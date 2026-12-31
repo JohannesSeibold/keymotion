@@ -628,6 +628,13 @@ export const tr: Messages = {
 
   "light.tab.effects": "Efektler",
   "light.tab.perKey": "Tuş başına renk",
+  "light.drop.title": "Su damlası",
+  "light.drop.hint": "Bir tuşa basın veya buradan tıklayın. Dalga bastığınız tuştan en fazla üç tuş uzağa gider.",
+  "light.drop.live": "Klavyede dene",
+  "light.drop.stop": "Yalnızca USB ile. Durdurmak için Esc tuşuna basın veya pencereyi değiştirin. Efekt klavyeye kaydedilmez.",
+  "light.drop.radius": "Tuş cinsinden yarıçap",
+  "light.drop.locked": "Canlı aydınlatma kullanılamıyor. Klavyenin test rehberini kontrol edin.",
+  "light.drop.error": "Önizleme durdu. USB kablosunu kontrol edip tekrar deneyin.",
   "light.mirror.on": "Klavyeden canlı",
   "light.mirror.off": "Önizleme",
   "light.effects": "Hazır efektler",
