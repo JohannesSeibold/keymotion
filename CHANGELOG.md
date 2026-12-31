@@ -14,6 +14,8 @@ are only on GitHub. A change that concerns only one of them says so.
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-31
+
 ### Added
 
 - **On the keyboard now:** many features light the keys, and it wasn't clear
@@ -39,8 +41,8 @@ are only on GitHub. A change that concerns only one of them says so.
   AJAZZ AK820 Pro opens without the test guide, and on hundreds of keyboards
   that use the same commands as the AJAZZ AK980 V2 PRO, the lights, the clock
   and, for screen sizes already tried, the screen are on from the start. The
-  first time you save such a feature,
-  Keymotion asks once whether it turned out right.
+  first time you save such a feature, Keymotion asks once whether it turned
+  out right.
 - **The test guide sees the key itself:** in the key mapping step, Keymotion
   tells you when the key you assigned arrives, and says so when it was saved
   in the Fn layer.
@@ -869,7 +871,8 @@ The first release. It supports the AJAZZ AK980 PRO on Windows.
   something goes wrong, the supported keyboards and the ones that could come
   next, and pages for developers. Settings › About opens it.
 
-[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.1...develop
+[Unreleased]: https://github.com/cebersaban44-rgb/keymotion/compare/v1.4.2...develop
+[1.4.2]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.2
 [1.4.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.1
 [1.4.0]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.4.0
 [1.3.1]: https://github.com/cebersaban44-rgb/keymotion/releases/tag/v1.3.1
