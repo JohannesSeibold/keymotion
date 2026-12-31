@@ -90,7 +90,9 @@ export function OrderStep({ now, switches, doing }: { now: Now; switches: LightS
   // what the drop would do.
   const settled = held === null ? order : now.state.order;
   const status = useStatus(now, switches, settled);
-  const { main } = shownIn(now, settled);
+  const { main, over } = shownIn(now, settled);
+  // A light on a few keys leaves the others dark: the saved light isn't seen.
+  const ownShows = !main && !over.length && now.stop !== "preview" && now.away !== "none";
 
   const save = async (light: LightLayer, after: LightLayer[], before: LightLayer[], step = false) => {
     const from = step && run.current?.light === light && run.current.to === before.join() ? run.current.from : before;
@@ -201,9 +203,9 @@ export function OrderStep({ now, switches, doing }: { now: Now; switches: LightS
           </Fragment>
         ))}
       </Reorder.Group>
-      <div className="now-fixed is-bottom" data-lit={(!main && !now.stop && now.away !== "none") || undefined}>
+      <div className="now-fixed is-bottom" data-lit={(ownShows && !now.stop) || undefined}>
         <Lock size={16} strokeWidth={1.6} className="justify-self-center text-ink-3" aria-hidden />
-        <Thumb light="own" geometry={geometry} state={!main && now.stop !== "preview" && now.away !== "none" ? "lit" : "wait"} />
+        <Thumb light="own" geometry={geometry} state={ownShows ? "lit" : "wait"} />
         <span className="flex min-w-0 flex-col">
           <span className="text-[14px] leading-5">{t("now.own")}</span>
           <span className="text-[12px] leading-4 text-ink-2">{t("now.order.own")}</span>
@@ -260,6 +262,10 @@ function OrderRow({
   const drag = useDragControls();
   const item = useRef<HTMLLIElement>(null);
   const name = nameOf(light, t);
+  // Put back with Escape: it lets go of the pointer too.
+  useEffect(() => {
+    if (!held) drag.stop();
+  }, [held, drag]);
   // The browser drops the focus of an element that changes place.
   const keep = useRef<string | null>(null);
   useLayoutEffect(() => {

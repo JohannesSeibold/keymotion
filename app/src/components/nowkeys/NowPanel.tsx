@@ -132,8 +132,10 @@ function Panel({ collapsed }: { collapsed: boolean }) {
   const doing: Doing = {
     say: setMsg,
     act: async (run, text, undo) => {
+      // It may wait behind a screen upload.
+      const late = window.setTimeout(() => setMsg({ text: t("now.busy"), tone: "hint" }), 2000);
       try {
-        await run();
+        await run().finally(() => window.clearTimeout(late));
         setMsg({ text, undo });
       } catch (e) {
         console.error(e);

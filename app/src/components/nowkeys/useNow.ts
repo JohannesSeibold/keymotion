@@ -284,7 +284,13 @@ export function useNow(ticking = false): Now | null {
       );
       const first = over[0];
       const also = first ? { id: LIGHTS[first].page, name: first === "alerts" ? t("nav.gauges") : nameOf(first, t) } : null;
-      said = { ...said, also: also && also.id !== said.page.id ? also : null, sub: t("now.few.sub", { names: over.length === 1 && over[0] === "reminders" && label ? t("now.onKey", { name: nameOf("reminders", t), key: label }) : shortNamesOf(over, t) }), more: sentences([t("now.few", { names: list }), said.more], locale) };
+      // Without a light of the whole keyboard under them, the other keys go
+      // dark meanwhile: the saved light isn't seen either.
+      if (first && !main) {
+        const names = row(over.map((l) => nameOf(l, t)), t);
+        said = { name: names, sub: said.sub, say: t("now.say.few", { names: list }), more: null, icon: LIGHTS[first].icon, color: LIGHTS[first].color, look: "lit", off: null, page: { id: LIGHTS[first].page, name: first === "alerts" ? t("nav.gauges") : nameOf(first, t) } };
+      }
+      said = { ...said, also: also && also.id !== said.page.id ? also : null, sub: !main && first && over.length === 1 ? reason(first, about(first), t) : over.length === 1 && over[0] === "reminders" && label ? t("now.onKey", { name: nameOf("reminders", t), key: label }) : t("now.few.sub", { names: shortNamesOf(over, t) }), more: main ? sentences([t("now.few", { names: list }), said.more], locale) : t("now.say.few.more") };
     }
 
     const past = (r: RecentLight): PastRow => {

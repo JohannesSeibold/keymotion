@@ -2,7 +2,7 @@
 // covered now, with the way to bring it forward, and its place in the order.
 
 import { ListOrdered } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LightLayer } from "../../bindings/LightLayer";
 import { useFocusOnMount } from "../../lib/focus";
 import { useT } from "../../lib/i18n";
@@ -16,18 +16,33 @@ import { useStatus } from "./OrderStep";
 import { Said } from "./parts";
 import { moveText, nameOf, useHiddenBy, useMusicKeepsKeys, useNow } from "./useNow";
 
+/** What bringing a light forward did: the words, the order it made and the one
+ *  before. */
+interface Done {
+  text: string;
+  order: string;
+  back: LightLayer[] | null;
+}
+
 /** On, but another light covers it. Brought forward from here, it says what
  *  that hides, with the way back. */
 export function CoveredNote({ page }: { page: PageId }) {
   const light = LIGHT_OF_PAGE[page];
   const by = useHiddenBy(light);
-  const [done, setDone] = useState<{ text: string; back: LightLayer[] | null } | null>(null);
+  const order = useOnKeys((s) => s.state?.order.join());
+  const [done, setDone] = useState<Done | null>(null);
+  const [undone, setUndone] = useState(false);
+  // Covered again, or put in another order since: what was said is over.
+  const stale = !!done && (!!by || order !== done.order);
+  useEffect(() => {
+    if (stale) setDone(null);
+  }, [stale]);
   if (!light) return null;
-  if (by) return <Covered light={light} by={by} onDone={setDone} />;
-  return done ? <Brought {...done} onUndone={() => setDone(null)} /> : null;
+  if (by) return <Covered light={light} by={by} focused={undone} onDone={setDone} />;
+  return done && !stale ? <Brought {...done} onUndone={() => setUndone(true)} /> : null;
 }
 
-function Brought({ text, back, onUndone }: { text: string; back: LightLayer[] | null; onUndone: () => void }) {
+function Brought({ text, back, onUndone }: Done & { onUndone: () => void }) {
   const t = useT();
   const setOrder = useOnKeys((s) => s.setOrder);
   const [failed, setFailed] = useState(false);
@@ -59,7 +74,8 @@ function Brought({ text, back, onUndone }: { text: string; back: LightLayer[] | 
   );
 }
 
-function Covered({ light, by, onDone }: { light: LightLayer; by: LightLayer; onDone: (done: { text: string; back: LightLayer[] | null }) => void }) {
+/** `focused`: it is back after Undo, which had the focus. */
+function Covered({ light, by, focused, onDone }: { light: LightLayer; by: LightLayer; focused: boolean; onDone: (done: Done) => void }) {
   const t = useT();
   const locale = useApp((s) => s.locale);
   const now = useNow();
@@ -68,16 +84,19 @@ function Covered({ light, by, onDone }: { light: LightLayer; by: LightLayer; onD
   const showOrder = useNowPanel((s) => s.showOrder);
   const setOrder = useOnKeys((s) => s.setOrder);
   const [failed, setFailed] = useState(false);
+  const focus = useFocusOnMount<HTMLButtonElement>();
   if (!now) return null;
   const front = () => {
     const before = now.state.order;
     const after = movedAbove(before, light, by);
     const text = moveText(light, before, after, (l) => switches[l].on, { t, locale, keepsKeys });
-    onDone({ text, back: now.state.defaultOrder ? null : before });
-    setOrder(after).catch((e) => {
-      console.error(e);
-      setFailed(true);
-    });
+    setOrder(after).then(
+      () => onDone({ text, order: after.join(), back: now.state.defaultOrder ? null : before }),
+      (e) => {
+        console.error(e);
+        setFailed(true);
+      },
+    );
   };
   return (
     <InfoBar
@@ -86,7 +105,7 @@ function Covered({ light, by, onDone }: { light: LightLayer; by: LightLayer; onD
       data="covered"
       actions={
         <>
-          <button type="button" className="btn-secondary" onClick={front} data-covered-front>
+          <button ref={focused ? focus : undefined} type="button" className="btn-secondary" onClick={front} data-covered-front>
             {t("now.front")}
           </button>
           <button type="button" className="btn-subtle" onClick={() => showOrder(light)} data-now-open>
