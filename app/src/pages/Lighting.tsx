@@ -45,7 +45,7 @@ import { useGauges } from "../lib/gauges";
 import { useMusic } from "../lib/music";
 import { useMirror } from "../lib/mirror";
 import { useApp } from "../lib/store";
-import { TH99_ISO_DE } from "../lib/waterDrop";
+import { DEFAULTS, TH99_ISO_DE, WATER_DROP, type DropSettings } from "../lib/waterDrop";
 import { WaterDropPanel } from "./WaterDropPanel";
 
 /**
@@ -70,6 +70,9 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
   const usb = kb.connection === "usb" && kb.hasCommandChannel;
   // Preview only. Do not put an animation in the saved lighting settings.
   const [previewFor, setPreviewFor] = useState<string | null>(null);
+  const [liveEffect, setLiveEffect] = useState(WATER_DROP);
+  const [settings, setSettings] = useState<Record<number, DropSettings>>({});
+  const currentSettings = settings[liveEffect] ?? DEFAULTS;
   const th99 = usb && kb.modelId === TH99_ISO_DE && !!kb.geometry;
   const drop = th99 && previewFor === kb.key;
   const activeTab = drop ? "water-drop" : th99 ? "effects" : tab;
@@ -103,7 +106,7 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
           options={[
             { value: "effects", label: t("light.tab.effects"), icon: Sparkles },
             th99
-              ? { value: "water-drop", label: t("light.drop.title"), icon: Droplet }
+              ? { value: "water-drop", label: t("light.drop.tab"), icon: Droplet }
               : { value: "per-key", label: t("light.tab.perKey"), icon: Keyboard },
           ]}
         />
@@ -154,11 +157,31 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
       )}
 
       {drop && kb.geometry ? (
-        <WaterDropPanel key={kb.key} kb={kb} geometry={kb.geometry} />
+        <WaterDropPanel
+          key={kb.key}
+          kb={kb}
+          geometry={kb.geometry}
+          effect={liveEffect}
+          onEffect={setLiveEffect}
+          settings={currentSettings}
+          onSettings={(patch) => setSettings((all) => ({
+            ...all,
+            [liveEffect]: { ...(all[liveEffect] ?? DEFAULTS), ...patch },
+          }))}
+        />
       ) : activeTab === "per-key" && isFamily(kb.modelId) ? (
         <FamilyNote kb={kb} missing="keys" />
       ) : activeTab === "effects" ? (
-        <EffectsTab key="effects" kb={kb} canWrite={usb || (radio && answering)} mirror={mirror} />
+        <EffectsTab
+          key="effects"
+          kb={kb}
+          canWrite={usb || (radio && answering)}
+          mirror={mirror}
+          openLive={th99 ? (id) => {
+            setLiveEffect(id);
+            setPreviewFor(kb.key);
+          } : undefined}
+        />
       ) : (
         <PerKeyTab key="per-key" kb={kb} usb={usb} perKey={perKey} />
       )}
@@ -216,7 +239,12 @@ function Plate({
   );
 }
 
-function EffectsTab({ kb, canWrite, mirror }: { kb: KeyboardInfo; canWrite: boolean; mirror: ColorMap | null }) {
+function EffectsTab({ kb, canWrite, mirror, openLive }: {
+  kb: KeyboardInfo;
+  canWrite: boolean;
+  mirror: ColorMap | null;
+  openLive?: (id: number) => void;
+}) {
   const t = useT();
   const { effect, setEffect, applyEffectDraft, appliedEffect, revertEffect } = useLighting();
   const [catalog, setCatalog] = useState<EffectInfo[]>([]);
@@ -296,6 +324,14 @@ function EffectsTab({ kb, canWrite, mirror }: { kb: KeyboardInfo; canWrite: bool
           </h2>
           <div className="rows">
             {current && current.id === 0 && <InfoBar tone="warn" title={t("light.offWarning")} />}
+            {current && current.id !== 0 && openLive && (
+              <div className="row">
+                <button type="button" className="btn-secondary" data-live-timing onClick={() => openLive(current.id)}>
+                  <Droplet size={15} aria-hidden />
+                  {t("light.drop.adjust")}
+                </button>
+              </div>
+            )}
             {current?.color && (
               <div className="row row-tall">
                 <span className="row-title">{t("light.color")}</span>

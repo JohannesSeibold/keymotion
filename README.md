@@ -4,7 +4,7 @@
 
 <h1 align="center">Keymotion</h1>
 
-> **TH99 ISO-DE fork** · This branch adds [Water drop](docs/th99-water-drop.md) under Lighting for the wired German TH99. It runs in the focused preview only. The upstream downloads below do not contain this branch's changes.
+> **TH99 ISO-DE fork** · [Lighting → Live effects](docs/th99-water-drop.md) adds Water drop and 19 reactive variations for the wired German TH99. Adjust spread speed and glow time independently in the focused preview. The upstream downloads below do not contain this branch's changes.
 
 <p align="center">
   A free, open-source Windows app for keyboards from AJAZZ, AULA, EPOMAKER and other brands on the same SONiX platform,<br>

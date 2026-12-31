@@ -1,16 +1,25 @@
-# Water drop for the EPOMAKER TH99 ISO-DE
+# Water drop and live effects for the EPOMAKER TH99 ISO-DE
 
-This branch adds a temporary reactive effect to **Lighting → Water drop** on the wired German TH99. Keymotion's regular installer and Microsoft Store builds do not include this change.
+This branch adds temporary reactive effects to **Lighting → Live effects** on the wired German TH99. Keymotion's regular installer and Microsoft Store builds do not include this change.
 
 ## Try it
 
 1. Close the other keyboard utilities, including any standalone preview. Connect the TH99 with a USB data cable and select USB on the keyboard.
-2. Open **Lighting → Water drop**. Press **G** or click a key in the drawing. Try a key near the edge. The wave ends at the selected radius and never wraps.
-3. Choose a color, speed, brightness and a radius of one, two or three key spacings. The center of a wide key determines whether it lights up.
-4. Enable **Test on keyboard** to see it on the hardware. If live lighting is locked, click **Open the guide**. At **Live lighting**, the guide suggests Music mode. You can stay on **Lighting → Water drop** to test the same live channel. Confirm only what worked.
+2. Open **Lighting → Live effects**. Select **Water drop**. Press **G** or click a key in the drawing. Try a key near the edge. The wave ends at the selected radius and never wraps.
+3. Use **Spread speed** and **Glow time per key**. Try 8 keys/s and 180 ms at radius 3. Press a key again after an adjustment. A wide key counts from its center.
+4. Enable **Test on keyboard** to see it on the hardware. If live lighting is locked, click **Open the guide**. At **Live lighting**, the guide suggests Music mode. You can stay on **Lighting → Live effects** to test the same live channel. Confirm only what worked.
 5. Press **Esc**, change tabs or switch windows to stop. After switching windows the USB test stays off until you turn it on again.
 
 The effect runs only while this panel has focus. It uses physical key positions exposed by the window. An input device other than the TH99 can also trigger it in this window. Some system keys and Fn may be handled by the keyboard or Windows. Click the corresponding key in the drawing to preview those positions. No global keyboard hook is installed. Positions are used in memory while each wave is active. The preview does not save key assignments, macros or lighting profiles.
+
+## Timing
+
+The dropdown includes Water drop and local, key-triggered variations of all 19 lighting presets. You can also pick a preset under **Effects** and select **Adjust live speed and glow**. **Off** has no animation. These variations use Keymotion's temporary USB frames. The original presets and their save controls stay in **Effects**. Their firmware settings have no separate glow time.
+
+- **Spread speed** sets the rate along the pattern, from 2 to 20 key spacings per second. At 8 keys/s, a drop reaches the next key after 125 ms and the third after 375 ms.
+- **Glow time per key** sets how long each light lasts after the wave reaches it, including its fade, from 100 to 3000 ms. With the example above, a 180 ms glow ends at 555 ms on the third key. Short glows with slow motion can leave dark gaps.
+- **Static**, **Single key on** and **Single key off** use **Fade-in speed** because they stay in place. Static lights a patch, Single key on lights the pressed key, and Single key off leaves the center of the patch dark. Colorful and Spectrum choose their own colors.
+- Each variation keeps its controls separately while the Lighting page is open. The next press uses the new timing. Settings reset when leaving the page.
 
 ## Device and evidence
 
@@ -29,4 +38,4 @@ pnpm --dir app install --frozen-lockfile
 pnpm --dir app build
 ```
 
-The animation tests exercise all 103 centers at three speeds and three radii. They also cover simultaneous drops, cancellation, ISO-DE positions and the hard upper bound of three key spacings.
+The animation tests exercise all 103 centers at ten speeds and three radii. They check all 130 speed and glow combinations on neighboring keys, both controls on each live variation, simultaneous drops, cancellation, ISO-DE positions and the three-key limit.

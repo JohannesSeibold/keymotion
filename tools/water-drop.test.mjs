@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { hidFromCode } from "../app/src/lib/hidCodes.ts";
-import { DURATIONS, TH99_ISO_DE, th99Key, WaterDrops } from "../app/src/lib/waterDrop.ts";
+import { DEFAULTS, GLOW_TIMES, SPEEDS, stationary, TH99_ISO_DE, th99Key, WATER_DROP, WaterDrops } from "../app/src/lib/waterDrop.ts";
 
 const geometry = new URL(`../app/src/bindings/geometry-${TH99_ISO_DE}.json`, import.meta.url);
 const { keys } = JSON.parse(readFileSync(geometry, "utf8"));
 const key = (code) => th99Key(keys, hidFromCode(code) ?? code);
-const defaults = { color: "#139FFF", radius: 3, duration: 540 };
+const catalog = JSON.parse(readFileSync(new URL("../app/src/bindings/lighting-catalog.json", import.meta.url), "utf8"));
+const effects = [WATER_DROP, ...catalog.map((f) => f.id).filter(Boolean)];
+const distance = (a, b) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
 
 test("the TH99 uses physical positions, including German ISO and the separate numpad", () => {
   assert.equal(keys.length, 103);
@@ -26,40 +28,77 @@ test("the TH99 uses physical positions, including German ISO and the separate nu
   assert.equal(key("Unidentified"), undefined);
 });
 
-test("every key, radius and speed: center first, no wrap-around, silent after expiry", () => {
+test("all 103 water drop origins reach exactly the selected neighbors at every speed", () => {
   for (const source of keys) {
     for (const radius of [1, 2, 3]) {
-      const expected = new Set(keys.filter((other) =>
-        Math.hypot(source.x + source.w / 2 - other.x - other.w / 2,
-          source.y + source.h / 2 - other.y - other.h / 2) <= radius).map((k) => k.led));
-      for (const duration of DURATIONS) {
+      const expected = new Set(keys.filter((other) => distance(source, other) <= radius).map((k) => k.led));
+      for (const speed of SPEEDS) {
         const drops = new WaterDrops(keys);
-        const opts = { ...defaults, radius, duration };
-        drops.pulse(source, 0);
-        const centers = drops.frame(0, opts).map((k) => k.led);
-        assert.deepEqual(centers, [source.led]);
+        drops.pulse(source, 0, WATER_DROP, { ...DEFAULTS, radius, speed });
+        assert.deepEqual(drops.frame(0).map((k) => k.led), [source.led]);
         const lit = new Set();
-        for (let time = 0; time < duration; time += 40) {
-          for (const pixel of drops.frame(time, opts)) lit.add(pixel.led);
+        for (let time = 0; time < 1000 * radius / speed + DEFAULTS.glowMs; time += 40) {
+          for (const pixel of drops.frame(time)) lit.add(pixel.led);
         }
-        assert.deepEqual(lit, expected, source.id + " / " + radius + " / " + duration);
-        assert.deepEqual(drops.frame(duration, opts), []);
+        assert.deepEqual(lit, expected, source.id + " / " + radius + " / " + speed);
+        assert.deepEqual(drops.frame(1000 * radius / speed + DEFAULTS.glowMs), []);
         assert.equal(drops.active, false);
       }
     }
   }
 });
 
-test("two simultaneous drops, explicit cancellation and a hard three-key limit", () => {
-  const drops = new WaterDrops(keys);
-  drops.pulse(key("KeyG"), 0);
-  drops.pulse(key("Numpad1"), 0);
-  assert.deepEqual(drops.frame(0, defaults).map((p) => p.led), [60, 86]);
-  drops.clear();
-  assert.deepEqual(drops.frame(30, defaults), []);
-  drops.pulse(key("KeyG"), 100);
-  const far = key("KeyL").led;
-  for (let t = 100; t < 650; t += 10) {
-    assert.ok(!drops.frame(t, { ...defaults, radius: 10 }).some((p) => p.led === far));
+test("travel time and local lifetime are independent for all combinations on G", () => {
+  const neighbor = key("KeyH").led;
+  for (const speed of SPEEDS) {
+    for (const glowMs of GLOW_TIMES) {
+      const drops = new WaterDrops(keys);
+      drops.pulse(key("KeyG"), 0, WATER_DROP, { ...DEFAULTS, speed, glowMs });
+      const arrival = 1000 / speed;
+      const lit = (t) => drops.frame(t).some((p) => p.led === neighbor);
+      assert.equal(lit(arrival - 0.1), false);
+      assert.equal(lit(arrival), true);
+      assert.equal(lit(arrival + 0.8 * glowMs), true);
+      assert.equal(lit(arrival + glowMs), false);
+    }
   }
+});
+
+test("every live variation responds to both controls and expires within the local area", () => {
+  const source = key("KeyG");
+  const near = new Set(keys.filter((k) => distance(source, k) <= 3).map((k) => k.led));
+  const run = (effect, speed, glowMs) => {
+    const drops = new WaterDrops(keys);
+    drops.pulse(source, 0, effect, { ...DEFAULTS, speed, glowMs, radius: 30 });
+    const trace = [];
+    for (let t = 0; t < 7000 && drops.active; t += 20) {
+      for (const p of drops.frame(t)) {
+        assert.ok(near.has(p.led), "outside the radius");
+        assert.ok([p.r, p.g, p.b].every((v) => Number.isInteger(v) && v >= 0 && v <= 255));
+        trace.push([t, p.led, p.r, p.g, p.b]);
+      }
+    }
+    assert.equal(drops.active, false);
+    return trace;
+  };
+  assert.equal(effects.length, 20);
+  for (const effect of effects) {
+    const slow = run(effect, 2, 180);
+    const fast = run(effect, 20, 180);
+    const long = run(effect, 20, 800);
+    assert.ok(slow.length && fast.length && long.length);
+    assert.notDeepEqual(slow, fast, "speed changes the animation for " + effect);
+    if (!stationary(effect)) assert.ok(slow.at(-1)[0] > fast.at(-1)[0], "spread for " + effect);
+    assert.ok(long.at(-1)[0] > fast.at(-1)[0], "duration for " + effect);
+  }
+  assert.deepEqual(run(0, 8, 180), []);
+});
+
+test("two simultaneous drops, explicit cancellation and silence after release", () => {
+  const drops = new WaterDrops(keys);
+  drops.pulse(key("KeyG"), 0, WATER_DROP, DEFAULTS);
+  drops.pulse(key("Numpad1"), 0, WATER_DROP, DEFAULTS);
+  assert.deepEqual(drops.frame(0).map((p) => p.led), [60, 86]);
+  drops.clear();
+  assert.deepEqual(drops.frame(30), []);
 });
