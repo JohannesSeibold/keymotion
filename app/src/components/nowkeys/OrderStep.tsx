@@ -18,7 +18,7 @@ import { Toggle } from "../controls";
 import { LIGHTS, type LightSwitches } from "./lights";
 import type { Doing } from "./NowPanel";
 import { Cap, Thumb } from "./parts";
-import { duringOf, nameOf, type Now } from "./useNow";
+import { duringOf, nameOf, sentences, type Now } from "./useNow";
 
 export interface Status {
   state: "lit" | "wait" | "off";
@@ -319,6 +319,7 @@ function OrderRow({
 function Control({ light, now, switches, doing, order }: { light: LightLayer; now: Now; switches: LightSwitches; doing: Doing; order: readonly LightLayer[] }) {
   const t = useT();
   const running = usePomodoro((s) => !!s.state && s.state.status !== "idle");
+  const locale = useApp((s) => s.locale);
   const { on, set } = switches[light];
   const name = nameOf(light, t);
   const small = "btn-secondary !min-h-8 !px-2.5 text-[13px]";
@@ -340,6 +341,6 @@ function Control({ light, now, switches, doing, order }: { light: LightLayer; no
   // The gauges light keys at once: whether they show now is worth a word.
   const { main } = shownIn(now, order);
   const under = light === "gauges" && !on && main && isWhole(main) && order.indexOf(main) < order.indexOf(light);
-  const text = (v: boolean) => `${t(v ? "now.fx.on" : "now.fx.off", { name })}${v && under ? ` ${t("now.fx.behind", { name: nameOf(main, t) })}` : ""}`;
+  const text = (v: boolean) => sentences([t(v ? "now.fx.on" : "now.fx.off", { name }), v && under ? t("now.fx.behind", { name: nameOf(main, t) }) : null], locale);
   return <Toggle checked={on} onChange={(v) => void doing.act(() => set(v), text(v), () => set(!v))} label={name} />;
 }

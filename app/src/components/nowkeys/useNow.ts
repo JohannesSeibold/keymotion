@@ -103,6 +103,8 @@ export const namesOf = (list: readonly LightLayer[], t: Translate) => listOf(lis
 /** One after another, without "and": a name may have one ("Volume and
  *  microphone"). */
 export const row = (names: string[], t: Translate) => names.join(t("now.comma"));
+/** Sentences one after another: Chinese puts no space between them. */
+export const sentences = (list: (string | null)[], locale: Locale) => list.filter(Boolean).join(locale === "zh-CN" ? "" : " ");
 /** At most two by name, the rest as a number. */
 export const shortNamesOf = (list: readonly LightLayer[], t: Translate) =>
   list.length > 3 ? t("now.names.more", { a: namesOf(list.slice(0, 1), t), b: namesOf(list.slice(1, 2), t), count: list.length - 2 }) : row(list.map((l) => nameOf(l, t)), t);
@@ -112,7 +114,7 @@ function reason(light: LightLayer, about: string | null, t: Translate): string {
   switch (light) {
     case "nudges":
     case "reminders":
-      return about ? `“${about}”` : t(light === "nudges" ? "now.one.nudges" : "now.one.reminders");
+      return about ? t("now.quoted", { text: about }) : t(light === "nudges" ? "now.one.nudges" : "now.one.reminders");
     case "alerts":
       return t("now.idle.alerts");
     case "agent":
@@ -203,6 +205,9 @@ export function useNow(ticking = false): Now | null {
     const about = (l: LightLayer) => aboutNow(state.recent, l);
     const own = t("now.own");
 
+    // The colour calibration in Settings previews too.
+    const calibrating = state.preview === "calibration";
+
     let said: Said;
     const page = (id: PageId, name: MessageKey) => ({ id, name: t(name) });
     if (away === "none")
@@ -212,7 +217,7 @@ export function useNow(ticking = false): Now | null {
     else if (away)
       said = { name: own, sub: t("now.own.sub"), say: t("now.own.say"), more: t("now.locked.more"), icon: Keyboard, color: null, look: "own", off: null, page: page("overview", "nav.overview") };
     else if (stop === "preview")
-      said = { name: t("now.preview.name"), sub: t("now.preview.sub"), say: t("now.preview.say"), more: t("now.preview.more"), icon: Eye, color: "#e79bff", look: "lit", off: "preview", page: page("lighting", "nav.lighting") };
+      said = { name: t("now.preview.name"), sub: t("now.preview.sub"), say: t("now.preview.say"), more: t("now.preview.more"), icon: Eye, color: "#e79bff", look: "lit", off: calibrating ? null : "preview", page: calibrating ? page("settings", "nav.settings") : page("lighting", "nav.lighting") };
     else if (stop === "game")
       said = { name: own, sub: t("now.quiet.sub"), say: t("now.quiet.say"), more: t("now.quiet.more"), icon: Gamepad2, color: null, look: "own", off: null, page: page("games", "nav.games") };
     else if (!main)
@@ -231,13 +236,12 @@ export function useNow(ticking = false): Now | null {
         gauges: () => t("now.say.gauges"),
         profile: () => (what ? t("now.say.profile", { program: what }) : t("now.say.profile.none")),
       }[main]();
-      const brief = main === "nudges" || main === "alerts" || (agent && !["attention", "busy"].includes(agent.kind));
       const info = LIGHTS[main];
       said = {
         name: main === "nudges" ? t("now.one.nudges") : agent ? agent.agent : nameOf(main, t),
         sub: main === "timer" ? t(phase === "focus" ? "pomo.phase.focus" : "pomo.phase.break") : reason(main, what, t),
         say,
-        more: main === "gauges" ? t("now.more.gauges") : brief ? t("now.more.brief") : null,
+        more: main === "gauges" ? t("now.more.gauges") : main === "nudges" ? t("now.more.brief") : null,
         icon: info.icon,
         color: info.color,
         look: "lit",
@@ -250,11 +254,11 @@ export function useNow(ticking = false): Now | null {
       const list = row(
         over.map((l) => {
           const title = l === "nudges" || l === "reminders" ? about(l) : null;
-          return title ? `${nameOf(l, t)} (“${title}”)` : nameOf(l, t);
+          return title ? t("now.with", { name: nameOf(l, t), title: t("now.quoted", { text: title }) }) : nameOf(l, t);
         }),
         t,
       );
-      said = { ...said, sub: t("now.few.sub", { names: shortNamesOf(over, t) }), more: [t("now.few", { names: list }), said.more].filter(Boolean).join(" ") };
+      said = { ...said, sub: t("now.few.sub", { names: shortNamesOf(over, t) }), more: sentences([t("now.few", { names: list }), said.more], locale) };
     }
 
     const past = (r: RecentLight): PastRow => {

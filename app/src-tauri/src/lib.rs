@@ -1634,8 +1634,15 @@ fn on_keys_state(device: Device<'_>) -> Result<on_keys::OnKeys, String> {
 
 /// Put the lights in this order, the top one first (`null`: as they come).
 #[tauri::command]
-fn on_keys_order(device: Device<'_>, order: Option<Vec<device::LightLayer>>) -> Result<on_keys::OnKeys, String> {
-    device.call(|reply| Request::SetLightOrder(order, reply))
+async fn on_keys_order(device: Device<'_>, order: Option<Vec<device::LightLayer>>) -> Result<on_keys::OnKeys, String> {
+    // It may wait behind a screen upload: not on the window's thread, and not
+    // called failed while it waits.
+    let handle = device.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        handle.call_waiting(device::RESTORE_WAIT, |reply| Request::SetLightOrder(order, reply))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Turn automatic clock sync (on USB connect, at most once a day) on or off.
@@ -1647,9 +1654,10 @@ fn set_clock_auto(device: Device<'_>, enabled: bool) -> Result<ClockStatus, Stri
 
 /// Mirror the colours shown on the keyboard into the UI (`lighting-mirror`
 /// events). `hint` says what the app last saved to the keyboard; it
-/// resolves the read-back's ambiguous red channel.
+/// resolves the read-back's ambiguous red channel. `glance`: only the menu's
+/// small keyboard shows them.
 #[tauri::command]
-fn set_mirror(device: Device<'_>, enabled: bool, hint: Option<MirrorHint>) -> Result<(), String> {
+fn set_mirror(device: Device<'_>, enabled: bool, hint: Option<MirrorHint>, glance: Option<bool>) -> Result<(), String> {
     tracing::debug!(enabled, ?hint, "ipc: set_mirror");
     if !enabled {
         return device.send(Request::SetMirror(None));
@@ -1667,6 +1675,7 @@ fn set_mirror(device: Device<'_>, enabled: bool, hint: Option<MirrorHint>) -> Re
             MirrorExpect { level: h.brightness, colors }
         }
     };
+    device.send(Request::MirrorGlance(glance.unwrap_or(false)))?;
     device.send(Request::SetMirror(Some(expect)))
 }
 

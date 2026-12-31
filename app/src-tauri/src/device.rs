@@ -406,6 +406,9 @@ pub enum Request {
     SetLightOrder(Option<Vec<LightLayer>>, Reply<OnKeys>),
     /// Start (`Some`, with what the keys should show) or stop the mirror.
     SetMirror(Option<MirrorExpect>),
+    /// The mirror only feeds the small keyboard in the menu, which is there on
+    /// every page: nothing more is asked of the keyboard for it.
+    MirrorGlance(bool),
     /// New colour calibration; re-sends the live frame at once so sliders
     /// give immediate feedback on the keys.
     SetCalibration(LedCalibration),
@@ -575,6 +578,7 @@ impl Request {
             | Self::LightAbout(..)
             | Self::SetLightOrder(..)
             | Self::SetMirror(_)
+            | Self::MirrorGlance(_)
             | Self::SetCalibration(_)
             | Self::ConfirmFirmware(_)
             | Self::SetClockAuto(..)
@@ -755,6 +759,13 @@ fn shows_a_layer(l: &Layers, quiet: Quiet, game_tried: bool, agent_in_quiet: boo
 /// timer step, doubling the frames the keyboard gets.
 fn live_due(now: Instant, last_sent: Option<Instant>) -> Instant {
     last_sent.map_or(now, |t| now.max(t + LIVE_EVERY))
+}
+
+/// A key's colour as the window shows it: what the LED looks like, in monitor
+/// colours.
+fn as_shown(cal: LedCalibration, led: u8, c: Rgb) -> LedColor {
+    let [r, g, b] = cal.inverse(c);
+    LedColor { led, r, g, b }
 }
 
 /// When the run loop wakes next: the next look for keyboards, the next
@@ -1582,6 +1593,8 @@ struct Actor {
     aa_synced: Option<(String, String)>,
     /// `Some` while the UI shows the mirror.
     mirror: Option<MirrorExpect>,
+    /// Only the menu's small keyboard shows it.
+    mirror_glance: bool,
     /// Firmware status lights of the USB keyboard: (LED, colour when lit).
     indicators: Vec<(u8, Rgb)>,
     /// UI colours are monitor sRGB; LEDs are linear. Applied to every
@@ -1711,6 +1724,7 @@ impl Actor {
             last_live_frame: None,
             aa_synced: None,
             mirror: None,
+            mirror_glance: false,
             indicators: Vec::new(),
             calibration,
             clock,
@@ -1948,6 +1962,7 @@ impl Actor {
                 }
                 let _ = reply.send(saved.map(|()| self.board.told().clone()));
             }
+            Request::MirrorGlance(glance) => self.mirror_glance = glance,
             Request::SetMirror(expect) => {
                 self.mirror = expect;
                 let now = Instant::now();
@@ -2909,6 +2924,10 @@ impl Actor {
         };
         let cal = self.calibration;
         let frame: Vec<(u8, Rgb)> = keys.into_iter().map(|(l, c, level)| (l, cal.apply_dimmed(c, level))).collect();
+        // The window shows the keyboard as it is lit now (the read-back rests
+        // while frames go out).
+        let shown: Option<Vec<LedColor>> = (self.mirror.is_some() && Instant::now() >= self.next_mirror)
+            .then(|| frame.iter().map(|&(led, c)| as_shown(cal, led, c)).collect());
         let before = self.aa_driver().map(crate::aa::AaDriver::status);
         // The first frame on this handle starts the stream in the family's
         // driver (nothing to switch in either family).
@@ -2928,6 +2947,10 @@ impl Actor {
             Ok(()) => {
                 self.live_failures = 0;
                 self.last_live_frame = Some(Instant::now());
+                if let Some(payload) = shown {
+                    self.next_mirror = Instant::now() + MIRROR_EVERY;
+                    let _ = self.app.emit(EVENT_MIRROR, payload);
+                }
             }
             // Refused on purpose during the quiet time after a cut upload.
             Err(e) if self.aa_driver().is_some_and(crate::aa::AaDriver::in_quiet_time) => {
@@ -2988,13 +3011,7 @@ impl Actor {
         match self.with_command_background(|d| d.mirror_colors(&expect, cal, &indicators)) {
             Ok(colors) => {
                 // Show what the keys look like, in monitor colours.
-                let payload: Vec<LedColor> = colors
-                    .into_iter()
-                    .map(|(led, c)| {
-                        let [r, g, b] = cal.inverse(c);
-                        LedColor { led, r, g, b }
-                    })
-                    .collect();
+                let payload: Vec<LedColor> = colors.into_iter().map(|(led, c)| as_shown(cal, led, c)).collect();
                 let _ = self.app.emit(EVENT_MIRROR, payload);
             }
             Err(e) => tracing::debug!("mirror read skipped: {e}"),
@@ -3017,7 +3034,8 @@ impl Actor {
         if !driver::family::reports_device(protocol) {
             return None;
         }
-        let due = self.device_read.is_none_or(|at| self.mirror.is_some() && at.elapsed() >= AA_DEVICE_REFRESH);
+        let looked_at = self.mirror.is_some() && !self.mirror_glance;
+        let due = self.device_read.is_none_or(|at| looked_at && at.elapsed() >= AA_DEVICE_REFRESH);
         if due {
             self.device_read = Some(Instant::now());
             match self.with_command_background(|d| d.device_info()) {

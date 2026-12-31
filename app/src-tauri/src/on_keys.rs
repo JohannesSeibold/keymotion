@@ -19,10 +19,13 @@ const RECENT: usize = 12;
 /// The same light again within this long is the same one: the volume keys
 /// pressed a few times, a pause between two songs.
 const SAME_WITHIN_MS: f64 = 5.0 * 60_000.0;
-/// A light that names at least this many keys fills the keyboard to the eye
-/// (a reminder's wave, an agent's Done): the smallest boards have 61 keys,
-/// and no light of a row or two comes near it.
-const FILLS: usize = 40;
+/// The same for a signal: a reminder that comes again a few minutes later is
+/// said again, with its own time; only a blinking key's gaps are bridged.
+const SAME_SIGNAL_WITHIN_MS: f64 = 10_000.0;
+/// An agent's light that names at least this many keys fills the keyboard to
+/// the eye. A wave over the smaller boards lights some 30 keys at once; a
+/// word, a number or a bar on the F row stays well below.
+const FILLS: usize = 30;
 /// The longest name kept with a light (a reminder's or a meeting's title).
 const ABOUT_MAX: usize = 80;
 
@@ -189,6 +192,8 @@ pub struct Board {
     order: LightOrder,
     /// What a light is about, said by its feature before it shows.
     about: Vec<(LightLayer, String)>,
+    /// The lights that filled the keyboard since they came on (bits by layer).
+    filled: u16,
     recent: Vec<RecentLight>,
     told: OnKeys,
 }
@@ -234,13 +239,19 @@ impl Board {
     pub fn update(&mut self, now: Now<'_>) -> Option<OnKeys> {
         let bit = |l: LightLayer| 1u16 << (l as u16);
         let on = now.layers.present().fold(0u16, |m, l| m | bit(l));
-        let full = now.layers.present().filter(|&l| fills(now.layers, l)).fold(0u16, |m, l| m | bit(l));
+        // A wave has more keys in the middle than at its ends: what filled
+        // the keyboard once does so until it goes.
+        self.filled = now.layers.present().filter(|&l| fills(now.layers, l)).fold(self.filled & on, |m, l| m | bit(l));
+        let full = self.filled;
         let key = (on, full, now.preview, now.quiet, now.game_tried, now.agent_in_quiet);
         if self.key == Some(key) {
             return None;
         }
         self.key = Some(key);
-        let lights = lights(&self.order, now);
+        let mut lights = lights(&self.order, now);
+        for l in &mut lights {
+            l.full = (full & bit(l.light)) != 0;
+        }
         // What shows, and the signals a light of the whole keyboard covers.
         let noted: Vec<(LightLayer, Option<LightLayer>)> = lights
             .iter()
@@ -279,7 +290,7 @@ impl Board {
                     }
                     return;
                 }
-                Some(until) if now - until < SAME_WITHIN_MS && r.missed.is_some() == missed.is_some() => {
+                Some(until) if now - until < same_within(light) && r.missed.is_some() == missed.is_some() => {
                     r.until_ms = None;
                     r.missed = missed;
                     return;
@@ -301,9 +312,20 @@ impl Board {
     }
 }
 
-/// Whether `light` fills the keyboard now.
+/// How soon after it went a light is still the same entry.
+fn same_within(light: LightLayer) -> f64 {
+    match light {
+        LightLayer::Nudges | LightLayer::Reminders | LightLayer::Agent => SAME_SIGNAL_WITHIN_MS,
+        _ => SAME_WITHIN_MS,
+    }
+}
+
+/// Whether `light` fills the keyboard now: a reminder's wave goes over all of
+/// it, an agent's light over all of it or a few keys.
 fn fills(layers: &Layers, light: LightLayer) -> bool {
-    light.whole() || layers.get(light).is_some_and(|f| f.colors.len() >= FILLS)
+    light.whole()
+        || light == LightLayer::Nudges
+        || (light == LightLayer::Agent && layers.get(light).is_some_and(|f| f.colors.len() >= FILLS))
 }
 
 /// The lights that are on, from the top down, and what hides those that
@@ -417,6 +439,26 @@ mod tests {
         l.slot(Agent).as_mut().unwrap().colors = (0..98).map(|k| (k, [0, 200, 0])).collect();
         let s = b.update(now(&l, 10.0)).expect("the same lights, but it fills the keyboard now");
         assert_eq!(s.lights[0], LightNow { light: Agent, full: true, hidden: None });
+        // Its wave gets narrow at the edge: still the same light.
+        l.slot(Agent).as_mut().unwrap().colors.truncate(3);
+        assert!(b.update(now(&l, 20.0)).is_none());
+        b.update(now(&layers(&[Music]), 30.0));
+        assert!(!b.update(now(&layers(&[Music, Agent]), 40.0)).unwrap().lights[0].full, "a new one, on one key");
+    }
+
+    /// An agent that finishes every few minutes: each has its own time.
+    #[test]
+    fn a_signal_that_comes_again_is_said_again() {
+        let mut b = Board::new(LightOrder::default());
+        let (music, with) = (layers(&[Music]), layers(&[Music, Agent]));
+        b.set_about(Agent, Some("claude-code:done".into()));
+        for at in [0.0, 240_000.0] {
+            b.update(now(&with, at));
+            b.update(now(&music, at + 2_000.0));
+        }
+        let agents: Vec<_> = b.told().recent.iter().filter(|r| r.light == Agent).map(|r| r.from_ms).collect();
+        assert_eq!(agents, [240_000.0, 0.0]);
+        assert_eq!(b.told().recent[0].light, Agent, "the newest first");
     }
 
     #[test]
