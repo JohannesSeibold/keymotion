@@ -22,6 +22,7 @@ import { percent, useT, type MessageKey } from "../lib/i18n";
 import { fromHex, toHex } from "../lib/pomodoroLights";
 import { useApp } from "../lib/store";
 import { LiveLightsNotice } from "../components/KeyboardNotices";
+import { CoveredNote } from "../components/nowkeys/PageNotes";
 
 export function Gauges({ kb }: { kb: KeyboardInfo }) {
   const t = useT();
@@ -81,6 +82,7 @@ export function Gauges({ kb }: { kb: KeyboardInfo }) {
         <ConnectionNote kb={kb} feature="gauges" fallback={<InfoBar tone="warn" icon={<Usb size={20} strokeWidth={1.6} />} title={t("gauges.noUsb")} data="usb" />} liveBody={t("gauges.noUsb")} />
       )}
       <LiveLightsNotice />
+      <CoveredNote page="gauges" />
 
       <section className="card flex flex-col">
         {/* On or off, what the keys show, and the readings. */}

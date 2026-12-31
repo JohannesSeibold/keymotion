@@ -22,6 +22,7 @@ import { getMusicOutputs, SENSITIVITY_MAX, SENSITIVITY_MIN, useMusic, watchMusic
 import { fromHex, toHex } from "../lib/pomodoroLights";
 import { useApp } from "../lib/store";
 import { LiveLightsNotice } from "../components/KeyboardNotices";
+import { CoveredNote } from "../components/nowkeys/PageNotes";
 
 const MODE_HINT: Record<MusicMode, MessageKey> = {
   bars: "music.mode.bars.hint",
@@ -92,6 +93,7 @@ export function Music({ kb }: { kb: KeyboardInfo }) {
         <ConnectionNote kb={kb} feature="music" fallback={<InfoBar tone="warn" icon={<Usb size={20} strokeWidth={1.6} />} title={t("music.noUsb")} data="usb" />} liveBody={t("music.noUsb")} />
       )}
       <LiveLightsNotice />
+      <CoveredNote page="music" />
 
       <section className="card flex flex-col">
         {/* On or off, and what the keys show. */}

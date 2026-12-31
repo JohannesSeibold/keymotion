@@ -628,6 +628,11 @@ select option {
   width: 14px;
   height: 14px;
 }
+@media (forced-colors: active) {
+  .tog {
+    forced-color-adjust: none;
+  }
+}
 .tog:disabled {
   cursor: not-allowed;
   opacity: 0.4;
@@ -1584,6 +1589,9 @@ select option {
 .now-cap[data-look="past"] {
   box-shadow: inset 0 -4px 0 var(--face);
 }
+.now-cap[data-look="off"] {
+  opacity: 0.5;
+}
 .now-cap[data-size="chip"] {
   width: 36px;
   height: 36px;
@@ -1692,8 +1700,10 @@ select option {
   font-size: 13px;
   line-height: 18px;
 }
-.now-msg[hidden] {
-  display: none;
+.now-msg[data-empty] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 .now-msg[data-tone="hint"] {
   color: var(--ink-2);
@@ -1733,6 +1743,13 @@ select option {
 }
 .now-rail li:last-child::before {
   display: none;
+}
+/* The sentence and its buttons use the whole width. */
+.now-rail li.is-now > div {
+  grid-column: 2 / -1;
+}
+.now-rail [data-now-start]:focus-visible {
+  outline: none;
 }
 .now-rail .k {
   display: grid;
@@ -1778,6 +1795,11 @@ button.now-more:hover {
 }
 button.now-more:active {
   background: var(--subtle-sel);
+}
+
+/* Two lines are kept for what a drag says: the list doesn't move under it. */
+.now-panel[data-now-panel="order"] .now-msg {
+  min-height: 54px;
 }
 
 /* The order. */
@@ -1886,10 +1908,15 @@ button.now-more:active {
   color: var(--ink-2);
 }
 .now-det {
-  padding: 2px 12px 10px 118px;
+  padding: 2px 12px 10px 122px;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-2);
+}
+.now-panel [aria-disabled="true"] {
+  background: none;
+  color: var(--ink-3);
+  cursor: default;
 }
 .now-cut {
   display: flex;

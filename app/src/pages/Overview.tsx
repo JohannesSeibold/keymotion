@@ -256,7 +256,7 @@ export function Overview({ kb }: { kb: KeyboardInfo }) {
             <span className="flex items-center gap-2" data-overview-live={live ? (onPress ? "on-press" : lightsOff ? "off" : "on") : "unavailable"}>
               <span className={`h-[7px] w-[7px] rounded-full ${live && mirror ? "bg-ok" : "bg-ink-3"}`} aria-hidden />
               {lacks(kb, "gauges") && !isFamily(kb.modelId) ? t("lack.lights.title") : !live ? t("overview.kb.usbOnly") : onPress ? t("overview.kb.onPress") : lightsOff ? t("overview.kb.off") : now?.main ? t("now.live", { name: now.said.name }) : t("overview.kb.live")}
-              {live && now?.main && (
+              {live && now && (
                 <button type="button" className="link" onClick={showNow} data-now-open data-overview-why>
                   {t("now.why")}
                 </button>

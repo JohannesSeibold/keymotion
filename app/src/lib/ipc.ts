@@ -415,12 +415,12 @@ export function setLiveFrame(feature: FeatureId, colors: LedColor[] | null, brig
  * Ask the backend to mirror the colours shown on the keyboard. `hint` is
  * what the app last saved there; it resolves the read-back's red channel.
  */
-export function setMirror(enabled: boolean, hint: MirrorHint | null = null): Promise<void> {
+export function setMirror(enabled: boolean, hint: MirrorHint | null = null, glance = false): Promise<void> {
   if (import.meta.env.DEV && !inTauri) {
     if (enabled && hint) mockMirrorListener?.(mockMirrorColors(hint));
     return Promise.resolve();
   }
-  return serial(() => invoke<void>("set_mirror", { enabled, hint }));
+  return serial(() => invoke<void>("set_mirror", { enabled, hint, glance }));
 }
 
 export async function onMirror(cb: (colors: LedColor[]) => void): Promise<UnlistenFn> {

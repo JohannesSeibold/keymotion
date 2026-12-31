@@ -3,15 +3,14 @@
 // switches. Closed with Escape, its button, or by going on elsewhere.
 
 import { ArrowLeft, ChevronDown, ChevronRight, History, Keyboard, ListOrdered, RotateCcw, Undo2, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { LightLayer } from "../../bindings/LightLayer";
 import { followAgents } from "../../lib/agents";
 import { followAuto } from "../../lib/autoprofile";
 import { usePageHeld } from "../../lib/focus";
-import { listOf, useT } from "../../lib/i18n";
+import { useT } from "../../lib/i18n";
 import { useLighting } from "../../lib/lighting";
 import { useOnKeys } from "../../lib/onKeys";
-import { change, type Change } from "../../lib/onKeysRules";
 import { useNowPanel } from "../../lib/nowPanel";
 import { usePomodoro } from "../../lib/pomodoro";
 import { useApp, type PageId } from "../../lib/store";
@@ -19,7 +18,7 @@ import { Toggle } from "../controls";
 import { LIGHTS, useLightSwitches } from "./lights";
 import { OrderStep } from "./OrderStep";
 import { Cap, Said } from "./parts";
-import { duringOf, nameOf, namesOf, shortNamesOf, useNow, type Now, type Off } from "./useNow";
+import { moveText, nameOf, useMusicKeepsKeys, useNow, type Now, type Off } from "./useNow";
 
 interface Msg {
   text: string;
@@ -34,7 +33,7 @@ export interface Doing {
    *  what Undo goes back to, when not the order now. */
   move: (light: LightLayer, order: LightLayer[], from?: LightLayer[]) => Promise<void>;
   /** What a move does, in words. */
-  effect: (light: LightLayer, before: readonly LightLayer[], after: readonly LightLayer[]) => string;
+  effect: (light: LightLayer, before: readonly LightLayer[], after: readonly LightLayer[], start?: boolean) => string;
   say: (msg: Msg | null) => void;
   go: (page: PageId) => void;
 }
@@ -68,6 +67,7 @@ function Panel({ collapsed }: { collapsed: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const place = usePlace(collapsed, view);
+  const keepsKeys = useMusicKeepsKeys();
 
   // Their pages follow these; here their switches show too.
   useEffect(() => followAgents(), []);
@@ -79,10 +79,14 @@ function Panel({ collapsed }: { collapsed: boolean }) {
     back?.focus({ preventScroll: true });
   };
 
-  // Focus goes in as it opens, and to the step's start as the step changes.
+  // Where the focus was as it opened: it goes back there.
   useLayoutEffect(() => {
     const el = document.activeElement;
-    if (el instanceof HTMLElement && !root.current?.contains(el)) opener.current = el === document.body ? null : el;
+    if (el instanceof HTMLElement && el !== document.body && !root.current?.contains(el)) opener.current = el;
+  }, []);
+
+  // Focus goes in as it opens, and to the step's start as the step changes.
+  useLayoutEffect(() => {
     root.current?.querySelector<HTMLElement>("[data-now-start]")?.focus({ preventScroll: true });
     setMsg(null);
   }, [view]);
@@ -103,22 +107,28 @@ function Panel({ collapsed }: { collapsed: boolean }) {
 
   // A button that did its work may be gone: the focus stays in the panel.
   useEffect(() => {
-    if (msg && document.activeElement === document.body) root.current?.querySelector<HTMLElement>("[data-now-undo],[data-now-start]")?.focus({ preventScroll: true });
+    if (document.activeElement !== document.body) return;
+    const at = (s: string) => root.current?.querySelector<HTMLElement>(s);
+    (at("[data-now-start]") ?? at("[data-now-undo]") ?? at("[data-now-back]"))?.focus({ preventScroll: true });
   }, [msg, now]);
+
+  // Escape closes it wherever the focus is (a click on its text takes it
+  // away). A row held with the pointer comes first (OrderStep.tsx).
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      leaveRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   if (!now) return null;
 
-  const effectText = (c: Change | null): string => {
-    if (!c) return "";
-    const start = listOf(c.by.map((l) => duringOf(l, t)));
-    const list = c.hidden.length ? c.hidden : c.seen;
-    const text =
-      list.length > 1
-        ? t(c.hidden.length ? "now.fx.hides" : "now.fx.shows", { during: start, names: shortNamesOf(list, t) })
-        : t(c.hidden.length ? "now.fx.hide" : "now.fx.show", { during: start, name: namesOf(list, t) });
-    return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-  };
-
+  const on = (l: LightLayer) => switches[l].on;
   const doing: Doing = {
     say: setMsg,
     act: async (run, text, undo) => {
@@ -130,8 +140,7 @@ function Panel({ collapsed }: { collapsed: boolean }) {
         setMsg({ text: t("now.fail"), tone: "error" });
       }
     },
-    effect: (light, before, after) =>
-      effectText(change(before, after, light, (l) => switches[l].on)) || t("now.fx.place", { name: nameOf(light, t), place: after.indexOf(light) + 1 }),
+    effect: (light, before, after, start) => moveText(light, before, after, on, { t, locale, keepsKeys, start }),
     move: (light, order, from = now.state.order) => {
       const back = now.state.defaultOrder && from === now.state.order ? null : from;
       return doing.act(() => setOrder(order), doing.effect(light, from, order), () => setOrder(back));
@@ -142,16 +151,9 @@ function Panel({ collapsed }: { collapsed: boolean }) {
     },
   };
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
-    e.preventDefault();
-    e.stopPropagation();
-    leave();
-  };
-
   const bar = msg ?? (view === "order" ? { text: t("now.order.hint"), tone: "hint" as const } : null);
   return (
-    <div ref={root} className="now-panel" role="dialog" aria-labelledby="now-title" style={place} onKeyDown={onKey} data-now-panel={view}>
+    <div ref={root} className="now-panel" role="dialog" aria-labelledby="now-title" style={place} data-now-panel={view}>
       <header className={`flex min-h-12 shrink-0 items-center gap-1 py-2 pr-2 ${view === "order" ? "pl-2" : "pl-4"}`}>
         {view === "order" && (
           <button type="button" className="now-icon-btn" onClick={show} aria-label={t("now.back")} title={t("now.back")} data-now-back>
@@ -165,8 +167,9 @@ function Panel({ collapsed }: { collapsed: boolean }) {
           <button
             type="button"
             className="btn-subtle !min-h-8 !px-2.5 text-[13px]"
-            disabled={now.state.defaultOrder}
+            aria-disabled={now.state.defaultOrder}
             onClick={() => {
+              if (now.state.defaultOrder) return;
               const before = now.state.order;
               void doing.act(() => setOrder(null), t("now.fx.reset"), () => setOrder(before));
             }}
@@ -181,7 +184,8 @@ function Panel({ collapsed }: { collapsed: boolean }) {
         </button>
       </header>
       {view === "order" ? <OrderStep now={now} switches={switches} doing={doing} /> : <Answer now={now} doing={doing} collapsed={collapsed} toOrder={() => showOrder()} />}
-      <div className="now-msg" role="status" data-tone={bar?.tone} data-now-msg hidden={!bar}>
+      {/* Always there: a screen reader says what comes into it. */}
+      <div className="now-msg" role="status" data-tone={bar?.tone} data-empty={!bar || undefined} data-now-msg>
         {bar && <span className="min-w-0 flex-1">{bar.text}</span>}
         {msg?.undo && (
           <button type="button" className="btn-secondary !min-h-8 !px-2.5 text-[13px]" onClick={() => void doing.act(msg.undo!, t("now.fx.undone"))} data-now-undo>
@@ -199,8 +203,8 @@ function usePlace(collapsed: boolean, view: string) {
   const [top, setTop] = useState(8);
   useLayoutEffect(() => {
     const set = () => {
-      const chip = document.querySelector("[data-now-chip]");
-      setTop(collapsed || window.innerHeight < 760 || !chip ? 8 : Math.max(8, chip.getBoundingClientRect().top - 1));
+      const chip = document.querySelector(".now-chip");
+      setTop(collapsed || window.innerHeight < 760 || !chip ? 8 : Math.max(8, chip.getBoundingClientRect().top));
     };
     set();
     window.addEventListener("resize", set);
@@ -219,12 +223,24 @@ function Answer({ now, doing, collapsed, toOrder }: { now: Now; doing: Doing; co
   const setMini = useNowPanel((s) => s.setMini);
   const [logOpen, setLogOpen] = useState(false);
   const { said } = now;
+  // What a press meant may have just moved away from under the pointer: a
+  // light came, or the press before this one changed it.
+  const shape = `${said.name}|${now.past.length}|${now.next.map((n) => n.key).join()}`;
+  const changed = useRef(0);
+  useEffect(() => {
+    changed.current = performance.now();
+  }, [shape]);
+  const meant = (e: MouseEvent, run: () => unknown) => {
+    // A key press (detail 0) is always meant.
+    if (e.detail > 1 || (e.detail === 1 && performance.now() - changed.current < 300)) return;
+    void run();
+  };
   // The oldest on top, as on every timeline.
   const past = now.past.slice(0, MAX_PAST).reverse();
   const log = [...now.past.slice(MAX_PAST), ...now.log];
 
   const off = (what: Off) => {
-    if (what === "timer") return doing.act(() => usePomodoro.getState().control("stop"), t("now.fx.off", { name: t("nav.focus") }));
+    if (what === "timer") return doing.act(() => usePomodoro.getState().control("stop"), t("now.fx.timerOff"));
     if (what === "preview") {
       const set = (on: boolean) => Promise.resolve(useLighting.getState().setLivePreview(on));
       return doing.act(() => set(false), t("now.fx.off", { name: t("now.preview.name") }), () => set(true));
@@ -249,7 +265,7 @@ function Answer({ now, doing, collapsed, toOrder }: { now: Now; doing: Doing; co
             </span>
             <span className="self-center">
               {p.front ? (
-                <button type="button" className="btn-secondary !min-h-8 !px-2.5 text-[13px]" onClick={() => void doing.move(p.light, p.front!)} aria-label={t("now.front.aria", { name: nameOf(p.light, t) })}>
+                <button type="button" className="btn-secondary !min-h-8 !px-2.5 text-[13px]" onClick={(e) => meant(e, () => doing.move(p.light, p.front!))} aria-label={t("now.front.aria", { name: nameOf(p.light, t) })}>
                   {t("now.front")}
                 </button>
               ) : (
@@ -272,13 +288,24 @@ function Answer({ now, doing, collapsed, toOrder }: { now: Now; doing: Doing; co
             {said.more && <p className="why mt-1 !text-[13px] !leading-[18px]">{said.more}</p>}
             <div className="mt-3 flex flex-wrap gap-1.5">
               {said.off && (
-                <button type="button" className="btn-secondary !min-h-8 !px-2.5 text-[13px]" onClick={() => void off(said.off!)} data-now-off={said.off}>
+                <button key={said.off} type="button" className="btn-secondary !min-h-8 !px-2.5 text-[13px]" onClick={(e) => meant(e, () => off(said.off!))} data-now-off={said.off}>
                   {t(`now.off.${said.off}`)}
                 </button>
               )}
-              <button type="button" className="btn-subtle !min-h-8 !px-2.5 text-[13px]" onClick={() => doing.go(said.page.id)} data-now-go={said.page.id}>
-                {t("now.open", { name: said.page.name })}
-              </button>
+              {[said.page, said.also].map(
+                (p, i) =>
+                  p && (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`btn-subtle !min-h-8 !px-2.5 text-[13px] ${i === 0 && !said.off ? "-ml-2.5" : ""}`}
+                      onClick={(e) => meant(e, () => doing.go(p.id))}
+                      data-now-go={p.id}
+                    >
+                      {t("now.open", { name: p.name })}
+                    </button>
+                  ),
+              )}
             </div>
           </div>
         </li>
@@ -297,7 +324,7 @@ function Answer({ now, doing, collapsed, toOrder }: { now: Now; doing: Doing; co
                 <button
                   type="button"
                   className="btn-secondary !min-h-8 !px-2.5 text-[13px]"
-                  onClick={() => void doing.move(n.light!, n.front!)}
+                  onClick={(e) => meant(e, () => doing.move(n.light!, n.front!))}
                   aria-label={t("now.front.aria", { name: nameOf(n.light, t) })}
                   data-now-front={n.light}
                 >
@@ -341,7 +368,7 @@ function Answer({ now, doing, collapsed, toOrder }: { now: Now; doing: Doing; co
           <Keyboard size={16} strokeWidth={1.6} className="shrink-0 text-ink-2" aria-hidden />
           <span className="flex min-w-0 flex-1 flex-col">
             {t("now.mini")}
-            {collapsed && <span className="text-[12px] leading-4 text-ink-2">{t("now.mini.wide")}</span>}
+            {(collapsed || now.away) && <span className="text-[12px] leading-4 text-ink-2">{t(now.away ? "now.mini.cable" : "now.mini.wide")}</span>}
           </span>
           <Toggle checked={mini} onChange={setMini} label={t("now.mini")} />
         </div>

@@ -17,7 +17,10 @@ import { useNow, type Now } from "./useNow";
 /** The menu's second line. */
 function lineOf(now: Now, t: Translate): { text: string; plain: boolean; fresh: boolean } {
   const last = now.past[0];
-  if (now.over.length || !last) return { text: now.said.sub, plain: !now.away && !now.stop && !now.over.length, fresh: false };
+  // Its own news comes first: what the agent wants, which reminder, why no
+  // light shows.
+  const news = !!now.away || !!now.stop || now.over.length > 0 || now.main === "agent" || now.main === "nudges" || now.main === "reminders";
+  if (news || !last) return { text: now.said.sub, plain: !news, fresh: false };
   return { text: t(last.missed ? "now.missedShort" : "now.justNow", { name: last.short, time: last.time }), plain: false, fresh: true };
 }
 
@@ -75,7 +78,7 @@ export function NowChip({ collapsed, showTip, hideTip }: { collapsed: boolean; s
 
 /** The keyboard as it is lit now, small. */
 function Mini({ kb }: { kb: KeyboardInfo }) {
-  const colors = useMirror(kb.hasCommandChannel && !!kb.geometry, kb.protocol);
+  const colors = useMirror(kb.hasCommandChannel && !!kb.geometry, kb.protocol, true);
   if (!kb.geometry) return null;
   return (
     <div className="now-mini" aria-hidden data-now-mini>

@@ -7,9 +7,15 @@ import { onMirror, setMirror } from "./ipc";
 import { rgbToHex, toLedColors, useLighting, type ColorMap, type LightingState } from "./lighting";
 import { useApp } from "./store";
 
-/** How many show the keyboard's colours now (the Overview, the menu's small
- *  keyboard): the reading stops with the last of them. */
-let watching = 0;
+/** Who shows the keyboard's colours now: the pages, and the menu's small
+ *  keyboard (`glance`, for which nothing more is asked of the keyboard). The
+ *  reading stops with the last of them. */
+const watching = { page: 0, glance: 0 };
+let lastHint: MirrorHint | null = null;
+
+function tell(): Promise<void> {
+  return watching.page + watching.glance === 0 ? setMirror(false) : setMirror(true, lastHint, watching.page === 0);
+}
 
 /**
  * Colours currently shown on the keyboard, read back about four times a
@@ -18,7 +24,7 @@ let watching = 0;
  * read-back (`04 F5`) needs a hint to tell its red apart ([`mirrorHint`]);
  * a family that reads its colours back exactly (`protocol`) gets none.
  */
-export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-ff13"): ColorMap | null {
+export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-ff13", glance = false): ColorMap | null {
   const shown = useApp((s) => s.windowShown);
   const enabled = wanted && shown;
   const [colors, setColors] = useState<ColorMap | null>(null);
@@ -37,7 +43,8 @@ export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-f
     }
     let off: (() => void) | undefined;
     let alive = true;
-    watching += 1;
+    const who = glance ? "glance" : "page";
+    watching[who] += 1;
     onMirror((list) => {
       if (!alive) return;
       const map: ColorMap = {};
@@ -47,15 +54,17 @@ export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-f
     return () => {
       alive = false;
       off?.();
-      watching -= 1;
-      if (watching === 0) setMirror(false).catch(console.error);
+      watching[who] -= 1;
+      tell().catch(console.error);
     };
-  }, [enabled]);
+  }, [enabled, glance]);
 
   // Starts the mirror and updates the hint whenever something new is saved.
   useEffect(() => {
-    if (enabled) setMirror(true, hint).catch(console.error);
-  }, [enabled, hint]);
+    if (!enabled) return;
+    lastHint = hint;
+    tell().catch(console.error);
+  }, [enabled, hint, glance]);
 
   return colors;
 }

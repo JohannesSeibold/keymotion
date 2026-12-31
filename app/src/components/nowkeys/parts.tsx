@@ -21,7 +21,7 @@ export function Cap({
   size = "md",
 }: {
   icon: LucideIcon;
-  look: "lit" | "own" | "dark" | "past" | "wait";
+  look: "lit" | "own" | "past" | "wait" | "off";
   color?: string | null;
   size?: "sm" | "md" | "chip" | "lg";
 }) {
@@ -122,7 +122,7 @@ export function Thumb({ light, geometry: g, state }: { light: LightLayer | "own"
       <span className="grid w-[72px] place-items-center">
         <Cap
           icon={light === "own" ? Keyboard : LIGHTS[light].icon}
-          look={state === "lit" ? (light === "own" ? "own" : "lit") : "wait"}
+          look={state === "lit" ? (light === "own" ? "own" : "lit") : state}
           color={light === "own" ? null : LIGHTS[light].color}
           size="sm"
         />

@@ -52,6 +52,7 @@ import { clockTime, intlTag, useT, type MessageKey, type Translate } from "../li
 import { colorNameKey } from "../lib/keyColor";
 import { useApp } from "../lib/store";
 import { LiveLightsNotice } from "../components/KeyboardNotices";
+import { CoveredNote } from "../components/nowkeys/PageNotes";
 
 type Rgb = [number, number, number];
 type SignalId = keyof AgentSignalLooks;
@@ -185,6 +186,7 @@ export function Agents() {
         {state.server.error && <InfoBar tone="error" title={t("ag.server.error", { message: state.server.error })} />}
         {lightsNote && <InfoBar tone="warn" title={t(lightsNote)} data="lights" />}
         <LiveLightsNotice />
+        <CoveredNote page="agents" />
       </div>
 
       {connections && (
