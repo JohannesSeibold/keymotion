@@ -637,6 +637,8 @@ export const en = {
   "light.tab.effects": "Effects",
   "light.tab.perKey": "Per-key color",
   "light.drop.title": "Water drop",
+  "light.drop.window": "Water drop runs only in the active Keymotion window. Press a key or click the keyboard to preview it.",
+  "light.drop.use": "Use Water drop",
   "light.drop.tab": "Live effects",
   "light.drop.adjust": "Adjust live speed and glow",
   "light.drop.speed": "Spread speed",

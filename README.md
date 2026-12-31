@@ -4,7 +4,7 @@
 
 <h1 align="center">Keymotion</h1>
 
-> **TH99 ISO-DE fork** · [Lighting → Live effects](docs/th99-water-drop.md) adds Water drop and 19 reactive variations for the wired German TH99. Adjust spread speed and glow time independently in the focused preview. The upstream downloads below do not contain this branch's changes.
+> **TH99 ISO-DE fork** · For the wired German TH99, choose [Lighting → Effects → Water drop](docs/th99-water-drop.md) and turn on **Use Water drop**. The effect stops when you switch windows. **Live effects** includes 19 more reactive variations with separate speed and glow controls. The upstream downloads below do not contain this branch's changes.
 
 <p align="center">
   A free, open-source Windows app for keyboards from AJAZZ, AULA, EPOMAKER and other brands on the same SONiX platform,<br>

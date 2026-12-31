@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { GeometryInfo } from "../bindings/GeometryInfo";
 import type { KeyboardInfo } from "../bindings/KeyboardInfo";
 import { KeyboardView } from "../components/KeyboardView";
@@ -17,12 +17,13 @@ type Props = {
   kb: KeyboardInfo;
   geometry: GeometryInfo;
   effect: number;
-  onEffect: (id: number) => void;
+  onEffect?: (id: number) => void;
+  gallery?: ReactNode;
   settings: DropSettings;
   onSettings: (patch: Partial<DropSettings>) => void;
 };
 
-export function WaterDropPanel({ kb, geometry, effect, onEffect, settings, onSettings }: Props) {
+export function WaterDropPanel({ kb, geometry, effect, onEffect, gallery, settings, onSettings }: Props) {
   const t = useT();
   const shown = useApp((s) => s.windowShown);
   const blocked = useWriteBlock(kb, "lighting.preview");
@@ -115,43 +116,9 @@ export function WaterDropPanel({ kb, geometry, effect, onEffect, settings, onSet
     };
   }, [live, shown, waves]);
 
-  return (
-    <section className="flex flex-col gap-4" data-water-drop>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <select
-          data-live-effect
-          className="h-9 min-w-[200px] rounded-md border border-line bg-bg-raise px-2.5 text-[14px]"
-          value={effect}
-          aria-label={t("light.drop.tab")}
-          onChange={(e) => {
-            waves.clear();
-            setColors({});
-            refresh.current = true;
-            onEffect(Number(e.target.value));
-            plate.current?.focus({ preventScroll: true });
-          }}
-        >
-          <option value={WATER_DROP}>{t("light.drop.title")}</option>
-          {catalog.filter((item) => item.id > 0).map((item) => (
-            <option key={item.id} value={item.id}>{t(`fx.${item.id}` as MessageKey)}</option>
-          ))}
-        </select>
-        <span className="text-[13px] text-ink-2">{t("light.drop.try")}</span>
-      </div>
-      <div className="dev focus:outline-none" tabIndex={-1} ref={plate}>
-        <div className="dev-plate relative overflow-hidden">
-          <KeyboardView
-            geometry={geometry}
-            battery={null}
-            connection={kb.connection}
-            colors={colors}
-            onKeyAction={(led, action) => {
-              const key = geometry.keys.find((k) => k.led === led);
-              if (key && action === "press") waves.pulse(key, performance.now(), effect, settings);
-            }}
-          />
-        </div>
-      </div>
+  const enableLabel = t(gallery ? "light.drop.use" : "light.drop.live");
+  const controls = (
+    <>
       {(!ready || blocked || failed) && (
         <InfoBar
           tone="warn"
@@ -164,9 +131,9 @@ export function WaterDropPanel({ kb, geometry, effect, onEffect, settings, onSet
         />
       )}
       <Rows>
-        <Row title={t("light.drop.live")} desc={t("light.drop.stop")}>
+        <Row title={enableLabel} desc={t("light.drop.stop")}>
           <Toggle
-            label={t("light.drop.live")}
+            label={enableLabel}
             checked={live}
             disabled={!ready || !!blocked || !shown}
             onChange={(on) => {
@@ -238,6 +205,60 @@ export function WaterDropPanel({ kb, geometry, effect, onEffect, settings, onSet
           />
         </div>
       </Rows>
+    </>
+  );
+
+  return (
+    <section className="flex flex-col gap-4" data-water-drop>
+      {onEffect && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <select
+            data-live-effect
+            className="h-9 min-w-[200px] rounded-md border border-line bg-bg-raise px-2.5 text-[14px]"
+            value={effect}
+            aria-label={t("light.drop.tab")}
+            onChange={(e) => {
+              waves.clear();
+              setColors({});
+              refresh.current = true;
+              onEffect(Number(e.target.value));
+              plate.current?.focus({ preventScroll: true });
+            }}
+          >
+            <option value={WATER_DROP}>{t("light.drop.title")}</option>
+            {catalog.filter((item) => item.id > 0).map((item) => (
+              <option key={item.id} value={item.id}>{t(`fx.${item.id}` as MessageKey)}</option>
+            ))}
+          </select>
+          <span className="text-[13px] text-ink-2">{t("light.drop.try")}</span>
+        </div>
+      )}
+      <div className="dev focus:outline-none" tabIndex={-1} ref={plate}>
+        <div className="dev-plate relative overflow-hidden">
+          <KeyboardView
+            geometry={geometry}
+            battery={null}
+            connection={kb.connection}
+            colors={colors}
+            onKeyAction={(led, action) => {
+              const key = geometry.keys.find((k) => k.led === led);
+              if (key && action === "press") waves.pulse(key, performance.now(), effect, settings);
+            }}
+          />
+        </div>
+      </div>
+      {gallery ? (
+        <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_336px]">
+          {gallery}
+          <section className="order-first @3xl:order-last @3xl:sticky @3xl:top-4" data-effect-settings>
+            <h2 className="section-title">
+              <span>{t("light.settings")}</span>
+              <span className="text-[13px] font-normal text-ink-2">{t("light.drop.title")}</span>
+            </h2>
+            {controls}
+          </section>
+        </div>
+      ) : controls}
     </section>
   );
 }

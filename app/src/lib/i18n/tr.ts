@@ -629,6 +629,8 @@ export const tr: Messages = {
   "light.tab.effects": "Efektler",
   "light.tab.perKey": "Tuş başına renk",
   "light.drop.title": "Su damlası",
+  "light.drop.window": "Su damlası yalnızca Keymotion penceresi etkinken çalışır. Önizleme için bir tuşa basın veya klavyeye tıklayın.",
+  "light.drop.use": "Su damlasını kullan",
   "light.drop.tab": "Canlı efektler",
   "light.drop.adjust": "Canlı efekt hızını ve ışık süresini ayarlayın",
   "light.drop.speed": "Yayılma hızı",

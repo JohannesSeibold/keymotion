@@ -617,6 +617,8 @@ export const zhCN: Partial<Messages> = {
   "light.tab.effects": "灯效",
   "light.tab.perKey": "逐键颜色",
   "light.drop.title": "水滴",
+  "light.drop.window": "水滴效果仅在 Keymotion 窗口处于活动状态时运行。按键或点击键盘图即可预览。",
+  "light.drop.use": "启用水滴",
   "light.drop.tab": "实时灯效",
   "light.drop.adjust": "调整实时速度和亮灯时长",
   "light.drop.speed": "扩散速度",

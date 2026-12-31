@@ -620,6 +620,8 @@ export const ru: Partial<Messages> = {
   "light.tab.effects": "Эффекты",
   "light.tab.perKey": "Поклавишная подсветка",
   "light.drop.title": "Капля",
+  "light.drop.window": "Эффект «Капля» работает только в активном окне Keymotion. Для предпросмотра нажмите клавишу или щёлкните по клавиатуре.",
+  "light.drop.use": "Включить «Каплю»",
   "light.drop.tab": "Живые эффекты",
   "light.drop.adjust": "Настроить скорость и свечение",
   "light.drop.speed": "Скорость волны",

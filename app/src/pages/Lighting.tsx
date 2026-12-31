@@ -68,13 +68,17 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
   const t = useT();
   const { tab, setTab } = useLighting();
   const usb = kb.connection === "usb" && kb.hasCommandChannel;
-  // Preview only. Do not put an animation in the saved lighting settings.
+  // An app effect never enters the firmware draft or its Save action.
   const [previewFor, setPreviewFor] = useState<string | null>(null);
+  const [tileFor, setTileFor] = useState<string | null>(null);
   const [liveEffect, setLiveEffect] = useState(WATER_DROP);
   const [settings, setSettings] = useState<Record<number, DropSettings>>({});
-  const currentSettings = settings[liveEffect] ?? DEFAULTS;
+  const changeSettings = (id: number, patch: Partial<DropSettings>) => {
+    setSettings((all) => ({ ...all, [id]: { ...(all[id] ?? DEFAULTS), ...patch } }));
+  };
   const th99 = usb && kb.modelId === TH99_ISO_DE && !!kb.geometry;
   const drop = th99 && previewFor === kb.key;
+  const tile = th99 && !drop && tileFor === kb.key;
   const activeTab = drop ? "water-drop" : th99 ? "effects" : tab;
   // Over the 2.4 GHz receiver: the built-in effects only, saved with Save,
   // once the registry offers them there; nothing live, no colour read-back.
@@ -82,7 +86,7 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
   const answering = kb.link === "answering";
   // Without the key layout nothing is drawn, and no live light runs.
   const drawn = !!kb.geometry;
-  const mirror = useMirror(usb && drawn && activeTab === "effects", kb.protocol);
+  const mirror = useMirror(usb && drawn && !tile && activeTab === "effects", kb.protocol);
   const perKey = useLighting((s) => s.perKey);
   // The gauges draw the keys while on: the saved lighting does not show.
   const gaugesOn = useGauges((s) => !!s.state?.settings.enabled);
@@ -94,13 +98,14 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
     <div className="@container flex flex-col gap-5">
       <header>
         <h1 className="page-title">{t("nav.lighting")}</h1>
-        <p className="page-desc">{t(drop ? "light.drop.hint" : "light.desc")}</p>
+        <p className="page-desc">{t(tile ? "light.drop.window" : drop ? "light.drop.hint" : "light.desc")}</p>
         <Tabs<"effects" | "per-key" | "water-drop">
           className="mt-3.5"
           label={t("nav.lighting")}
           value={activeTab}
           onChange={(next) => {
             setPreviewFor(next === "water-drop" ? kb.key : null);
+            setTileFor(null);
             if (next !== "water-drop") setTab(next);
           }}
           options={[
@@ -163,11 +168,8 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
           geometry={kb.geometry}
           effect={liveEffect}
           onEffect={setLiveEffect}
-          settings={currentSettings}
-          onSettings={(patch) => setSettings((all) => ({
-            ...all,
-            [liveEffect]: { ...(all[liveEffect] ?? DEFAULTS), ...patch },
-          }))}
+          settings={settings[liveEffect] ?? DEFAULTS}
+          onSettings={(patch) => changeSettings(liveEffect, patch)}
         />
       ) : activeTab === "per-key" && isFamily(kb.modelId) ? (
         <FamilyNote kb={kb} missing="keys" />
@@ -177,7 +179,14 @@ export function Lighting({ kb }: { kb: KeyboardInfo }) {
           kb={kb}
           canWrite={usb || (radio && answering)}
           mirror={mirror}
+          waterDrop={th99 ? {
+            selected: tile,
+            select: (on) => setTileFor(on ? kb.key : null),
+            settings: settings[WATER_DROP] ?? DEFAULTS,
+            change: (patch) => changeSettings(WATER_DROP, patch),
+          } : undefined}
           openLive={th99 ? (id) => {
+            setTileFor(null);
             setLiveEffect(id);
             setPreviewFor(kb.key);
           } : undefined}
@@ -239,11 +248,17 @@ function Plate({
   );
 }
 
-function EffectsTab({ kb, canWrite, mirror, openLive }: {
+function EffectsTab({ kb, canWrite, mirror, openLive, waterDrop }: {
   kb: KeyboardInfo;
   canWrite: boolean;
   mirror: ColorMap | null;
   openLive?: (id: number) => void;
+  waterDrop?: {
+    selected: boolean;
+    select: (on: boolean) => void;
+    settings: DropSettings;
+    change: (patch: Partial<DropSettings>) => void;
+  };
 }) {
   const t = useT();
   const { effect, setEffect, applyEffectDraft, appliedEffect, revertEffect } = useLighting();
@@ -261,14 +276,17 @@ function EffectsTab({ kb, canWrite, mirror, openLive }: {
   const changes = !appliedEffect ? t("bar.notSaved") : sameEffect(effect, appliedEffect) ? null : t("bar.effectChanged");
 
   const card = (fx: EffectInfo) => {
-    const selected = fx.id === effect.mode;
+    const selected = !waterDrop?.selected && fx.id === effect.mode;
     const isApplied = appliedEffect?.mode === fx.id;
     const notes = [REACTIVE_EFFECTS.has(fx.id) && t("light.reactive"), fx.factoryDefault && t("light.factory")].filter(Boolean);
     return (
       <button
         key={fx.id}
         type="button"
-        onClick={() => setEffect({ mode: fx.id })}
+        onClick={() => {
+          waterDrop?.select(false);
+          setEffect({ mode: fx.id });
+        }}
         aria-pressed={selected}
         className="gallery-item group flex flex-col gap-2 p-2 pb-2.5 text-left"
         data-effect={fx.id}
@@ -291,6 +309,55 @@ function EffectsTab({ kb, canWrite, mirror, openLive }: {
   };
   const rainbowOn = !!current?.color && !!current.rainbow && effect.rainbow;
 
+  const gallery = (
+    <section data-effects>
+      <h2 className="section-title">
+        <span>
+          {t(waterDrop ? "light.tab.effects" : "light.effects")}
+          <span className="count num">{catalog.length + (waterDrop ? 1 : 0)}</span>
+        </span>
+      </h2>
+      <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
+        {waterDrop && (
+          <button
+            type="button"
+            className="gallery-item group flex flex-col gap-2 p-2 pb-2.5 text-left"
+            data-water-drop-card
+            aria-pressed={waterDrop.selected}
+            onClick={() => waterDrop.select(true)}
+          >
+            <EffectThumb id={WATER_DROP} color={waterDrop.settings.color} rainbow={false} />
+            <span className="flex min-w-0 flex-col px-0.5">
+              <span className="flex items-center gap-1 text-[13px] leading-[17px]">
+                <Droplet size={14} aria-hidden /> {t("light.drop.title")}
+              </span>
+              <span className="num truncate text-[11.5px] leading-4 text-ink-2">Keymotion · {t("light.reactive")}</span>
+            </span>
+            {waterDrop.selected && (
+              <span className="gallery-check" aria-hidden><Check size={13} strokeWidth={2.4} /></span>
+            )}
+          </button>
+        )}
+        {off && card(off)}
+        {effects.map(card)}
+      </div>
+    </section>
+  );
+
+  if (waterDrop?.selected && kb.geometry) {
+    return (
+      <WaterDropPanel
+        key={kb.key}
+        kb={kb}
+        geometry={kb.geometry}
+        effect={WATER_DROP}
+        gallery={gallery}
+        settings={waterDrop.settings}
+        onSettings={waterDrop.change}
+      />
+    );
+  }
+
   return (
     <>
       <Plate
@@ -304,29 +371,7 @@ function EffectsTab({ kb, canWrite, mirror, openLive }: {
       />
 
       <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_336px]">
-        <section data-effects>
-          <h2 className="section-title">
-            <span>
-              {t("light.effects")}
-              <span className="count num">{catalog.length}</span>
-            </span>
-            {openLive && (
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => openLive(WATER_DROP)}
-                data-water-drop-shortcut
-              >
-                <Droplet size={15} aria-hidden />
-                {t("light.drop.title")} → {t("light.drop.tab")}
-              </button>
-            )}
-          </h2>
-          <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
-            {off && card(off)}
-            {effects.map(card)}
-          </div>
-        </section>
+        {gallery}
 
         <section className="@3xl:sticky @3xl:top-4" data-effect-settings>
           <h2 className="section-title">

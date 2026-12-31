@@ -4,6 +4,7 @@
 // is one solid colour; Renk cümbüşü and Spektrum change colour themselves.
 
 import type { CSSProperties } from "react";
+import { WATER_DROP } from "../lib/waterDrop";
 
 const COLS = 8;
 const ROWS = 3;
@@ -46,6 +47,13 @@ const some = (lit: [number, number, number][], rest: number) => (c: number, r: n
 };
 
 const SPECS: Record<number, Spec> = {
+  [WATER_DROP]: {
+    kind: "flash", period: 1.65, lo: 0.06,
+    cell: (c, r) => {
+      const d = Math.hypot(c - 3, r - 1);
+      return d <= 3 ? { on: true, d: d * 0.33, still: 1 - d / 3.5 } : { on: false, d: 0, still: 0 };
+    },
+  },
   0: { kind: "none", period: 1, cell: () => ({ on: false, d: 0, still: 0 }) },
   1: { kind: "none", period: 1, cell: () => ({ on: false, d: 0, still: 1 }) },
   // A pressed key lights up and fades.
