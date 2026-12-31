@@ -38,6 +38,7 @@ use crate::dto::{
     Battery, DeviceReport, FlashWrite, IdentityInfo, KeyboardBackupInfo, KeyboardBackupReason, KeyboardChoice,
     KeyboardInfo, KeyboardRestoreResult, KeyboardSettings, LedColor, StoredKeyboardSettings, UnsupportedKeyboard,
 };
+use crate::on_keys::{self, Board, LightOrder, OnKeys, EVENT_ON_KEYS};
 use crate::settings::{
     self, ClockSettings, FixedMacro, KeyboardSettingsRecord, Keymaps, MacroRecord, StoredKeymap, StoredLayer,
     StoredMacro, StoredMacros, StoredStep,
@@ -397,6 +398,12 @@ pub enum Request {
     /// The agents' layer still shows while a game wants the keyboard left
     /// alone (the user turned "hide while playing" off).
     SetAgentInQuiet(bool),
+    /// What the light a feature is about to show is about (a reminder's
+    /// title), for "just now" (on_keys.rs).
+    LightAbout(LightLayer, Option<String>),
+    /// The order the lights cover each other in, the top one first (`None`:
+    /// back to the one Keymotion comes with).
+    SetLightOrder(Option<Vec<LightLayer>>, Reply<OnKeys>),
     /// Start (`Some`, with what the keys should show) or stop the mirror.
     SetMirror(Option<MirrorExpect>),
     /// New colour calibration; re-sends the live frame at once so sliders
@@ -565,6 +572,8 @@ impl Request {
             | Self::SetQuiet(_)
             | Self::SetGameTried(_)
             | Self::SetAgentInQuiet(_)
+            | Self::LightAbout(..)
+            | Self::SetLightOrder(..)
             | Self::SetMirror(_)
             | Self::SetCalibration(_)
             | Self::ConfirmFirmware(_)
@@ -638,10 +647,13 @@ pub struct LiveFrame {
     pub level: f32,
 }
 
-/// Background light layers, from the bottom up (owner's decision,
-/// 2026-11-10; the game and profile layers 2026-11-16; music and the
-/// agents 2026-11-22). A live frame covers the whole keyboard, so the
-/// keyboard's own saved light only shows when no layer is set.
+/// Background light layers, from the bottom up as they come (owner's
+/// decision, 2026-11-10; the game and profile layers 2026-11-16; music and
+/// the agents 2026-11-22). The user can put them in another order
+/// (on_keys.rs [`LightOrder`], 1.4.2); what is said below about what waits
+/// for what is the order they come in. A live frame covers the whole
+/// keyboard, so the keyboard's own saved light only shows when no layer is
+/// set.
 ///
 /// * `Profile`: the per-key design of the profile linked to the program in
 ///   front (per-app profiles), shown without writing the flash.
@@ -668,7 +680,9 @@ pub struct LiveFrame {
 ///   for a few seconds), on top of everything else.
 ///
 /// A preview the user edits on the Lighting page (`SetLive`) goes over all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub enum LightLayer {
     Profile,
     Gauges,
@@ -771,7 +785,7 @@ pub struct Layers {
 
 impl Layers {
     /// The layers that have a frame now.
-    fn present(&self) -> impl Iterator<Item = LightLayer> + '_ {
+    pub(crate) fn present(&self) -> impl Iterator<Item = LightLayer> + '_ {
         [
             (LightLayer::Profile, &self.profile),
             (LightLayer::Gauges, &self.gauges),
@@ -788,7 +802,22 @@ impl Layers {
         .map(|(layer, _)| layer)
     }
 
-    fn slot(&mut self, layer: LightLayer) -> &mut Option<LiveFrame> {
+    fn get(&self, layer: LightLayer) -> Option<&LiveFrame> {
+        match layer {
+            LightLayer::Profile => &self.profile,
+            LightLayer::Gauges => &self.gauges,
+            LightLayer::Music => &self.music,
+            LightLayer::Game => &self.game,
+            LightLayer::Timer => &self.timer,
+            LightLayer::Agent => &self.agent,
+            LightLayer::Alerts => &self.alerts,
+            LightLayer::Reminders => &self.reminders,
+            LightLayer::Nudges => &self.nudges,
+        }
+        .as_ref()
+    }
+
+    pub(crate) fn slot(&mut self, layer: LightLayer) -> &mut Option<LiveFrame> {
         match layer {
             LightLayer::Profile => &mut self.profile,
             LightLayer::Gauges => &mut self.gauges,
@@ -815,19 +844,28 @@ impl Layers {
     }
 }
 
-/// What the keys show: the preview alone, or the timer (else the game,
-/// else the music, else the gauges, else the profile) with the agents',
-/// the alerts', the reminders' and then the nudges' keys on top. `None`
-/// when nothing is set.
-pub fn compose(live: Option<&LiveFrame>, l: &Layers) -> Option<Vec<LitKey>> {
+/// What the keys show: the preview alone, or, by `order`, the topmost layer
+/// that lights the whole keyboard with the keys of those above it on top.
+/// As the order comes: the timer (else the game, else the music, else the
+/// gauges, else the profile) with the agents', the alerts', the reminders'
+/// and then the nudges' keys. `None` when nothing is set.
+pub fn compose(live: Option<&LiveFrame>, l: &Layers, order: &LightOrder) -> Option<Vec<LitKey>> {
     let keys = |f: &LiveFrame| f.colors.iter().map(|&(l, c)| (l, c, f.level)).collect::<Vec<_>>();
     if let Some(live) = live {
         return Some(keys(live));
     }
-    let base = [&l.timer, &l.game, &l.music, &l.gauges, &l.profile];
-    let mut out = base.into_iter().find_map(Option::as_ref).map(keys);
-    let over = [l.agent.as_ref(), l.alerts.as_ref(), l.reminders.as_ref(), l.nudges.as_ref()];
-    for over in over.into_iter().flatten() {
+    let mut shown: Vec<&LiveFrame> = Vec::new();
+    for &layer in order.top_down() {
+        if let Some(f) = l.get(layer) {
+            shown.push(f);
+            if layer.whole() {
+                break;
+            }
+        }
+    }
+    let mut from_below = shown.into_iter().rev();
+    let mut out = from_below.next().map(keys);
+    for over in from_below {
         let base = out.get_or_insert_with(Vec::new);
         for (led, c, level) in keys(over) {
             match base.iter_mut().find(|k| k.0 == led) {
@@ -878,6 +916,8 @@ pub struct Snapshot {
     pub clock_waits_for: Option<String>,
     /// Whether a game wants the keyboard left alone now.
     pub quiet: Quiet,
+    /// Who is on the keys, as the UI last heard it.
+    pub on_keys: OnKeys,
     /// The diagnostics report's section about the last "AA" keyboard on
     /// the cable (aa.rs `AaDriver::diagnostics`); empty when none was.
     pub aa_diagnostics: Vec<String>,
@@ -1393,6 +1433,7 @@ pub fn spawn(
     let keymaps = config_dir.as_deref().map(settings::load_keymaps).unwrap_or_default();
     let macros = config_dir.as_deref().map(settings::load_macros).unwrap_or_default();
     let keyboard_settings = config_dir.as_deref().map(settings::load_keyboard_settings).unwrap_or_default();
+    let board = Board::new(config_dir.as_deref().map(LightOrder::load).unwrap_or_default());
     let snapshot = Arc::new(Mutex::new(Snapshot {
         keyboards: Vec::new(),
         unsupported: Vec::new(),
@@ -1403,6 +1444,7 @@ pub fn spawn(
         keyboard_settings: keyboard_settings.clone(),
         clock_waits_for: None,
         quiet: Quiet::Off,
+        on_keys: board.told().clone(),
         aa_diagnostics: Vec::new(),
         aa_usb: None,
         day_notes: DayNotes::default(),
@@ -1422,6 +1464,7 @@ pub fn spawn(
             let mut actor = Actor::new(Ui::app(app), shared, calibration, clock, keymaps, macros, actor_dir);
             actor.ports = ports();
             actor.keyboard_settings = keyboard_settings;
+            actor.board = board;
             if actor.ports.simulated() {
                 tracing::warn!("simulator mode: no HID device is listed or opened, no radio is scanned");
                 actor.peers = actor.ports.sim_peers();
@@ -1527,6 +1570,8 @@ struct Actor {
     live: Option<LiveFrame>,
     /// Background layers, shown while `live` is not set.
     layers: Layers,
+    /// Their order, and what the UI hears about them.
+    board: Board,
     /// Live frames that failed in a row.
     live_failures: u32,
     /// When the last live frame went ("04 xx" macro saves wait after it:
@@ -1661,6 +1706,7 @@ impl Actor {
             command: None,
             live: None,
             layers: Layers::default(),
+            board: Board::new(LightOrder::default()),
             live_failures: 0,
             last_live_frame: None,
             aa_synced: None,
@@ -1756,6 +1802,24 @@ impl Actor {
         for req in batch {
             self.handle(req);
         }
+        self.tell_on_keys();
+    }
+
+    /// Tell the UI who is on the keys, when that changed.
+    fn tell_on_keys(&mut self) {
+        let now = on_keys::Now {
+            layers: &self.layers,
+            preview: self.live.as_ref().map(|_| self.live_by),
+            quiet: self.quiet,
+            game_tried: self.game_tried,
+            agent_in_quiet: self.agent_in_quiet,
+            ms: crate::live::now_ms(),
+        };
+        let Some(state) = self.board.update(now) else { return };
+        if let Ok(mut s) = self.shared.lock() {
+            s.on_keys = state.clone();
+        }
+        let _ = self.app.emit(EVENT_ON_KEYS, state);
     }
 
     fn handle(&mut self, req: Request) {
@@ -1868,6 +1932,21 @@ impl Actor {
                     self.agent_in_quiet = on;
                     self.next_live = Instant::now();
                 }
+            }
+            Request::LightAbout(layer, about) => self.board.set_about(layer, about),
+            Request::SetLightOrder(order, reply) => {
+                let order = order.map_or_else(LightOrder::default, |o| LightOrder::of(&o));
+                let saved = match &self.config_dir {
+                    Some(dir) => order.save(dir).map_err(|e| format!("light order not saved: {e}")),
+                    None => Ok(()),
+                };
+                if saved.is_ok() {
+                    tracing::info!(order = ?order.top_down(), "light order changed");
+                    self.board.set_order(order);
+                    self.next_live = Instant::now();
+                    self.tell_on_keys();
+                }
+                let _ = reply.send(saved.map(|()| self.board.told().clone()));
             }
             Request::SetMirror(expect) => {
                 self.mirror = expect;
@@ -2823,7 +2902,7 @@ impl Actor {
             heard = quiet_layers(&self.layers, self.quiet, self.game_tried, self.agent_in_quiet);
             &heard
         };
-        let Some(keys) = compose(self.live.as_ref(), layers) else {
+        let Some(keys) = compose(self.live.as_ref(), layers, self.board.order()) else {
             return;
         };
         let cal = self.calibration;
@@ -3741,6 +3820,31 @@ mod tests {
     }
 
     use super::*;
+
+    /// In the order the lights come in.
+    fn compose(live: Option<&LiveFrame>, l: &Layers) -> Option<Vec<LitKey>> {
+        super::compose(live, l, &LightOrder::default())
+    }
+
+    /// The user's order (1.4.2): what is below a light of the whole keyboard
+    /// waits, whatever it is.
+    #[test]
+    fn the_order_the_user_chose_is_the_one_drawn() {
+        use LightLayer::{Music, Nudges};
+        let l = Layers {
+            music: Some(frame(&[(1, 10), (2, 10)], 1.0)),
+            gauges: Some(frame(&[(1, 20), (2, 20)], 1.0)),
+            nudges: Some(frame(&[(2, 99)], 1.0)),
+            ..Layers::default()
+        };
+        assert_eq!(compose(None, &l), Some(vec![(1, [10; 3], 1.0), (2, [99; 3], 1.0)]));
+        let music_first = LightOrder::of(&[Music, Nudges]);
+        assert_eq!(super::compose(None, &l, &music_first), Some(vec![(1, [10; 3], 1.0), (2, [10; 3], 1.0)]));
+        let mut gauges_first = LightLayer::DEFAULT_ORDER.to_vec();
+        gauges_first.swap(6, 7);
+        let gauges_first = LightOrder::of(&gauges_first);
+        assert_eq!(super::compose(None, &l, &gauges_first), Some(vec![(1, [20; 3], 1.0), (2, [99; 3], 1.0)]));
+    }
 
     fn frame(keys: &[(u8, u8)], level: f32) -> LiveFrame {
         LiveFrame { colors: keys.iter().map(|&(l, v)| (l, [v, v, v])).collect(), level }

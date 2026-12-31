@@ -587,6 +587,7 @@ impl RemindersHandle {
         for (r, t) in &fired {
             tracing::info!(id = %r.id, card = r.card, sound = r.sound, notify, late_s = ((now - t) / 1000.0).round(), "reminder went off");
             inner.wave = Some((r.color, now));
+            let _ = device.send(Request::LightAbout(LightLayer::Nudges, Some(r.title.clone())));
             if r.sound {
                 play_sound();
             }

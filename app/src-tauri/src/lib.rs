@@ -37,6 +37,7 @@ mod music;
 mod notify;
 mod now_playing;
 mod official_driver;
+mod on_keys;
 mod pomodoro;
 mod profiles;
 mod receiver;
@@ -1624,6 +1625,19 @@ async fn sync_clock(device: Device<'_>) -> Result<ClockStatus, String> {
         .map(ClockStatus::from)
 }
 
+/// Who is on the keys now, and in what order the lights cover each other
+/// (on_keys.rs; `on-keys` events follow).
+#[tauri::command]
+fn on_keys_state(device: Device<'_>) -> Result<on_keys::OnKeys, String> {
+    device.snapshot.lock().map(|s| s.on_keys.clone()).map_err(|_| "device state unavailable".into())
+}
+
+/// Put the lights in this order, the top one first (`null`: as they come).
+#[tauri::command]
+fn on_keys_order(device: Device<'_>, order: Option<Vec<device::LightLayer>>) -> Result<on_keys::OnKeys, String> {
+    device.call(|reply| Request::SetLightOrder(order, reply))
+}
+
 /// Turn automatic clock sync (on USB connect, at most once a day) on or off.
 #[tauri::command]
 fn set_clock_auto(device: Device<'_>, enabled: bool) -> Result<ClockStatus, String> {
@@ -2769,6 +2783,8 @@ pub fn run() {
             set_window_theme,
             clock_status,
             sync_clock,
+            on_keys_state,
+            on_keys_order,
             set_clock_auto,
             keymap_catalog,
             keymap_state,
