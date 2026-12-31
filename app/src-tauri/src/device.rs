@@ -961,7 +961,7 @@ fn day_notes(
     let mut seen = Vec::new();
     for k in detected.iter().filter(|k| !family(&k.model.id)) {
         let kind = match k.connection {
-            ConnectionKind::Usb => match crate::trial::standing(k.model, k.mode, k.firmware) {
+            ConnectionKind::Usb => match crate::trial::standing(k.model, k.mode, k.firmware, None) {
                 crate::trial::Standing::Verified => "known",
                 crate::trial::Standing::NewFirmware => "new-firmware",
                 crate::trial::Standing::Untested => "untested",
@@ -2554,11 +2554,12 @@ impl Actor {
 
     /// [`Self::firmware_check`] for a write of `step`: a firmware can be
     /// tried in some ways of writing and not in others (the mode's
-    /// `verified_features`).
+    /// `verified_features`); a way owners saw work asks nothing.
     fn firmware_check_of(&self, step: Option<UnlockStep>) -> Option<FirmwareCheck> {
         let mut check = self.firmware_check()?;
         if let (Some(usb), Some(step)) = (&self.usb, step) {
             check.verified &= crate::trial::verified_steps(usb.mode).contains(&step);
+            check.verified |= crate::trial::proven(usb.model, usb.mode, self.usb_firmware).contains_key(&step);
         }
         Some(check)
     }
@@ -3067,6 +3068,9 @@ impl Actor {
                     self.aa_driver().filter(|d| d.record_id() == k.record_id()).map(crate::aa::AaDriver::status);
                 let trying = self.trying.as_ref().map(|(_, s)| *s);
                 info.trial = crate::catch::trial_info(k.model, k.mode, k.firmware, &self.trials, trying);
+                let key = crate::trial::key(&k.model.id, k.firmware);
+                let steps = crate::trial::to_ask(k.model, k.mode, k.firmware, self.trials.keyboards.get(&key));
+                info.ask = (!steps.is_empty()).then_some(crate::dto::TrialAsk { key, steps });
             }
             if k.connection == ConnectionKind::Dongle {
                 // Only what the keyboard behind it said: no older reading
@@ -3332,18 +3336,19 @@ impl Actor {
     /// guide showing that step now (trial.rs).
     fn step_locked(&self, step: UnlockStep) -> bool {
         let Some(usb) = &self.usb else { return false };
-        let standing = crate::trial::standing(usb.model, usb.mode, self.usb_firmware);
+        let key = crate::trial::key(&usb.model.id, self.usb_firmware);
+        let kept = self.trials.keyboards.get(&key);
+        let standing = crate::trial::standing(usb.model, usb.mode, self.usb_firmware, kept);
         if standing != crate::trial::Standing::Untested {
             return false;
         }
         if !crate::trial::offered(usb.mode, step) {
             return true;
         }
-        let key = crate::trial::key(&usb.model.id, self.usb_firmware);
         if self.trying.as_ref().is_some_and(|(k, s)| *k == key && *s == step) {
             return false;
         }
-        !crate::trial::open_steps(standing, usb.mode, self.trials.keyboards.get(&key)).contains(&step)
+        !crate::trial::open_steps(standing, usb.model, usb.mode, self.usb_firmware, kept).contains(&step)
     }
 
     /// Whether every way of writing to the keyboard on the cable is locked.
@@ -4335,6 +4340,7 @@ mod tests {
 
         /// [`actor_with`] on the simulated keyboard `name` (sim.rs).
         fn actor_on(name: &str, dir: &Path, faults: &str, prepare: impl FnOnce(&Sim)) -> (Actor, Sim) {
+            crate::trial::NO_PROOFS.set(true);
             let board = SimBoard::new(name, faults).unwrap();
             let sim = board.sim().clone();
             prepare(&sim);
@@ -4731,6 +4737,46 @@ mod tests {
             call(&mut a, |reply| Request::TrialTry { key, step: Some(UnlockStep::Live), reply }).unwrap();
             a.send_live();
             assert!(sim.state().packets.len() > before, "the guide's live step lets it through");
+        }
+
+        /// What owners saw work goes without the guide and without the
+        /// firmware question; the keys of the V2 PRO, which nobody has yet
+        /// seen work twice, still wait.
+        #[test]
+        fn what_owners_saw_work_is_written_without_being_asked() {
+            use crate::trial::{FailedHow, StepAnswer};
+            let dir = TempDir::new("actor-proven");
+            let (mut a, sim) = actor_on("aa8802", &dir.0, "", |_| {});
+            crate::trial::NO_PROOFS.set(false);
+            a.enumerate();
+            let k = info(&a);
+            let trial = k.trial.expect("its keys are still to be tried");
+            assert!(trial.open.contains(&UnlockStep::Effect) && !trial.open.contains(&UnlockStep::Keymap));
+            assert_eq!(trial.open, trial.proven);
+            let ask = k.ask.expect("asked once, after the first save");
+            assert_eq!((ask.key.as_str(), ask.steps.contains(&UnlockStep::Effect)), (trial.key.as_str(), true));
+            call(&mut a, |r| Request::ApplyEffect(settings(), FeatureId::LightingEffect, r)).unwrap();
+            assert_eq!(sim.state().effect[0], 2);
+            call(&mut a, Request::SyncClock).unwrap();
+            let key_a = Sim::model().geometry.as_ref().unwrap().keys.iter().find(|k| k.id == "a").unwrap().led;
+            let e = call(&mut a, |reply| Request::ApplyKeymap {
+                layer: Layer::Base,
+                entries: vec![(key_a, KeyAction::key(0x05))],
+                base: None,
+                check_keys: true,
+                by: FeatureId::Keymap,
+                reply,
+            })
+            .unwrap_err();
+            assert_eq!(e, "not tried on this keyboard yet: keymap");
+            // "No" closes it on this computer.
+            let answer = StepAnswer::Failed(FailedHow::Other);
+            call(&mut a, |reply| Request::TrialAnswer { key: ask.key, step: UnlockStep::Effect, answer, reply })
+                .unwrap();
+            a.enumerate();
+            assert!(!info(&a).ask.unwrap().steps.contains(&UnlockStep::Effect));
+            let e = call(&mut a, |r| Request::ApplyEffect(settings(), FeatureId::LightingEffect, r)).unwrap_err();
+            assert_eq!(e, "not tried on this keyboard yet: effect");
         }
 
         #[test]

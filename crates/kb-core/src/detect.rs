@@ -704,7 +704,9 @@ fn classify_with(
     // cable. One nobody has tried does not take that away from one that was:
     // it waits, listed with those that are not driven, until it is alone.
     // Nor from one that answers over its receiver (`radio`).
-    let on = |m: &InterfaceMatch<'static>, tried: bool| m.mode.kind == ConnectionKind::Usb && m.model.tested() == tried;
+    let on = |m: &InterfaceMatch<'static>, tried: bool| {
+        m.mode.kind == ConnectionKind::Usb && (m.model.tested() || kb_devices::proofs::any(m.model)) == tried
+    };
     let mut waiting: Vec<((u16, u16), Option<String>, &'static Model)> = Vec::new();
     let radio = radio
         && chosen

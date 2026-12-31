@@ -402,6 +402,16 @@ pub struct IdentityInfo {
     pub maker: Option<String>,
 }
 
+/// What to ask once about a keyboard opened by other owners' results.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TrialAsk {
+    /// As [`TrialInfo::key`]: what the answers are kept under.
+    pub key: String,
+    pub steps: Vec<kb_features::UnlockStep>,
+}
+
 /// A keyboard on the cable nobody tried Keymotion with yet, or on a
 /// firmware nobody tried (cards B and C, plan Konu 4).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -417,6 +427,8 @@ pub struct TrialInfo {
     pub fingerprint: String,
     /// Ways of writing open: all of them unless the model is untested.
     pub open: Vec<kb_features::UnlockStep>,
+    /// Those open for everyone, because owners saw them work: nothing to try.
+    pub proven: Vec<kb_features::UnlockStep>,
     /// Steps answered "Didn't work" on this keyboard.
     pub failed: Vec<kb_features::UnlockStep>,
     /// The step the guide shows now, open for the session.
@@ -819,6 +831,11 @@ pub struct KeyboardInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub trial: Option<TrialInfo>,
+    /// Ways of writing open because owners of keyboards like this one saw
+    /// them work: asked about once, after the first save (trial.rs `to_ask`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ask: Option<TrialAsk>,
     /// Every feature of the registry: usable, or why not (catch.rs
     /// `feature_states`; the "reason" code).
     pub feature_states: Vec<FeatureState>,
@@ -881,6 +898,7 @@ impl KeyboardInfo {
             battery,
             geometry: m.geometry.as_deref().map(GeometryInfo::from_model),
             trial: None,
+            ask: None,
             feature_states: Vec::new(),
         }
     }

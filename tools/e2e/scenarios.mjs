@@ -118,6 +118,17 @@ const typeInto = (h, selector, text) =>
     el.dispatchEvent(new Event("input", { bubbles: true }));
     return true;`);
 
+/** Try to save one key assignment; what the app answered. */
+async function keysRefused(h, kb) {
+  const led = kb.geometry.keys.find((k) => k.hid === 0x04).led;
+  try {
+    await h.invoke("apply_keymap", { layer: "base", assignments: [{ led, action: { kind: "key", modifiers: 0, code: 5 } }], base: null, skipKeyCheck: true });
+  } catch (e) {
+    return String(e);
+  }
+  return "";
+}
+
 export const SCENARIOS = [
   {
     // A known keyboard on a firmware nobody has tried (the simulator is 3.01).
@@ -129,8 +140,10 @@ export const SCENARIOS = [
       h.check(kb.connection === "usb", `AK980 PRO on the cable (firmware ${kb.firmware})`);
       await h.until(`!!document.querySelector('[data-overview-keyboard]')`, "the Overview");
       h.check(true, "Overview shows the keyboard");
-      await h.until(`!!document.querySelector('[data-trial-card="new-firmware"]')`, "the new-firmware card");
-      h.check(true, "the new-firmware card asks for help testing");
+      // An owner saw its lights, screen and clock work on 3.01; the keys are
+      // still asked about before the first save.
+      h.check(kb.trial?.standing === "new-firmware" && !kb.trial.proven.includes("keymap"), "its keys are still to be tried on 3.01");
+      h.check(await h.page(`return !document.querySelector("[data-trial-card]");`), "no card asks for a test on the Overview");
       const st = await h.invoke("usage_status");
       h.check(st.prompt === "ask" || st.prompt === "card", `usage data asks first or shows its card (prompt ${st.prompt}, region ${st.region})`);
       h.check(st.allowed === false, "nothing is counted before the user answers");
@@ -141,27 +154,23 @@ export const SCENARIOS = [
     },
   },
   {
-    // A known model nobody has tried: everything that writes is locked.
+    // A model owners saw work, except its keys: those wait for the guide.
     name: "v2pro",
     sim: "aa8802",
     short: true,
     async run(h) {
       const kb = await h.until(`${KEYBOARDS}.find((k) => k.modelId === "ajazz-ak980-v2-pro") ?? null`, "the simulated AK980 V2 PRO", 40000);
-      h.check(!!kb.trial, "the keyboard is marked as not tried yet");
-      await h.until(`!!document.querySelector('[data-trial-card="untested"]')`, "the untried-model card");
-      h.check(true, "the untried-model card offers the test guide");
-      let refused = "";
-      try {
-        await h.invoke("sync_clock");
-      } catch (e) {
-        refused = String(e);
-      }
-      h.check(/not tried on this keyboard yet/.test(refused), `a write is refused until the guide opens it (${refused.slice(0, 80)})`);
+      h.check(kb.trial?.standing === "untested" && kb.trial.open.includes("effect") && !kb.trial.open.includes("keymap"), "its lights are open, its keys wait");
+      await h.invoke("sync_clock");
+      h.check(true, "the clock is set without the guide");
+      const refused = await keysRefused(h, kb);
+      h.check(/not tried on this keyboard yet/.test(refused), `keys are refused until the guide opens them (${refused.slice(0, 80)})`);
     },
   },
   {
     // A keyboard known from its maker's own driver only: named, drawn with
-    // its own keys, and nothing written before the guide opens it.
+    // its own keys. Three models of its family were seen to work, so what is
+    // seen at once is open; its keys wait for the guide.
     name: "listed",
     sim: "aa-mk87",
     short: true,
@@ -169,13 +178,10 @@ export const SCENARIOS = [
       const kb = await h.until(`${KEYBOARDS}.find((k) => k.connection === "usb") ?? null`, "the keyboard on the cable", 40000);
       h.check(kb.modelName === "AJAZZ MK87" && kb.modelId.startsWith("board-"), `it is known by its maker's name (${kb.modelName})`);
       h.check(kb.geometry?.keys.length === 87, `its own 87 keys are drawn (${kb.geometry?.keys.length ?? "none"})`);
-      let refused = "";
-      try {
-        await h.invoke("sync_clock");
-      } catch (e) {
-        refused = String(e);
-      }
-      h.check(/not tried on this keyboard yet/.test(refused), `a write is refused until the guide opens it (${refused.slice(0, 80)})`);
+      await h.invoke("sync_clock");
+      h.check(kb.ask?.steps.includes("effect") === true, "its clock is set without the guide; the first light save will ask whether it went right");
+      const refused = await keysRefused(h, kb);
+      h.check(/not tried on this keyboard yet/.test(refused), `keys are refused until the guide opens them (${refused.slice(0, 80)})`);
     },
   },
   {

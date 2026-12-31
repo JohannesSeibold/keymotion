@@ -29,7 +29,7 @@ import {
 import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import type { FeatureId } from "../bindings/FeatureId";
 import { cardBack, useGuide } from "../lib/aaGuide";
-import { guideOffered, isFamily, markShown } from "../lib/aaGuideRules";
+import { guideOffered, isFamily, markShown, onlyKeysLeft } from "../lib/aaGuideRules";
 import { cardsBack, useCatch } from "../lib/catchCards";
 import { featureInfo, featureState, featureUntested, lacks, storesOnKeyboard, writingFeaturesOf } from "../lib/features";
 import { connectionKey, modelTitle, percent, useT, type MessageKey } from "../lib/i18n";
@@ -120,7 +120,7 @@ export function Sidebar() {
   // Overview brings it back.
   const guideProgress = useGuide((s) => s.progress);
   const dismissed = useCatch((s) => s.dismissed);
-  const trialMark = markShown(guideProgress, guideOffered(kb));
+  const trialMark = markShown(guideProgress, guideOffered(kb)) && !onlyKeysLeft(guideProgress, kb);
   const unknownAway = kb ? [] : unsupported.list.filter((u) => dismissed.includes(u.fingerprint)).map((u) => u.fingerprint);
   const cardMark = trialMark || unknownAway.length > 0;
   const [query, setQuery] = useState("");
