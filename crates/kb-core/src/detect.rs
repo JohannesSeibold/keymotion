@@ -1943,7 +1943,7 @@ mod tests {
         assert!(found.unknown.len() == 1 && found.unknown[0].family, "its details still help");
         // Without the screen's channel too: nothing there speaks "AA".
         let found = classify(&board[..2], &[], descriptors(FF13, FF68));
-        assert_eq!(found.keyboards[0].model.id, "family-0c45-800a-aula-s75pro");
+        assert_eq!(found.keyboards[0].model.id, "family-0c45-800a-alu85a");
     }
 
     /// A keyboard nobody has tried does not stop the writes of one that was.
