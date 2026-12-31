@@ -1986,7 +1986,7 @@ mod tests {
             let found = classify(&both, &[], descriptors(FF13, FF68));
             found.keyboards.iter().map(|k| k.model.id.clone()).collect::<Vec<_>>()
         };
-        assert_eq!(with(ak980_pro()), ["ajazz-ak980-pro"]);
+        assert_eq!(with(ak980_pro().to_vec()), ["ajazz-ak980-pro"]);
         assert_eq!(with(listed.to_vec()), ["ajazz-ak820-pro"]);
         // Without its command channel it can't be written to, and keeps no
         // place.

@@ -19,6 +19,10 @@ const RECENT: usize = 12;
 /// The same light again within this long is the same one: the volume keys
 /// pressed a few times, a pause between two songs.
 const SAME_WITHIN_MS: f64 = 5.0 * 60_000.0;
+/// A light that names at least this many keys fills the keyboard to the eye
+/// (a reminder's wave, an agent's Done): the smallest boards have 61 keys,
+/// and no light of a row or two comes near it.
+const FILLS: usize = 40;
 /// The longest name kept with a light (a reminder's or a meeting's title).
 const ABOUT_MAX: usize = 80;
 
@@ -124,6 +128,8 @@ pub enum HiddenBy {
 #[ts(export)]
 pub struct LightNow {
     pub light: LightLayer,
+    /// It fills the keyboard now; else only some of its keys.
+    pub full: bool,
     /// `null`: it shows.
     pub hidden: Option<HiddenBy>,
 }
@@ -138,8 +144,10 @@ pub struct RecentLight {
     /// the profile, the agent.
     pub about: Option<String>,
     pub from_ms: f64,
-    /// `null`: it still shows.
+    /// `null`: it is still on.
     pub until_ms: Option<f64>,
+    /// A signal that didn't show, and the light that covered it.
+    pub missed: Option<LightLayer>,
 }
 
 /// Who is on the keys.
@@ -172,7 +180,7 @@ pub struct Now<'a> {
 
 /// What decides who shows: while it stays the same, nothing is told. Asked
 /// for every frame, so it is small.
-type Key = (u16, Option<FeatureId>, Quiet, bool, bool);
+type Key = (u16, u16, Option<FeatureId>, Quiet, bool, bool);
 
 /// The order, and what was told last.
 #[derive(Debug, Default)]
@@ -224,19 +232,31 @@ impl Board {
 
     /// Bring it up to date; the new state when it changed.
     pub fn update(&mut self, now: Now<'_>) -> Option<OnKeys> {
-        let on = now.layers.present().fold(0u16, |m, l| m | (1u16 << (l as u16)));
-        let key = (on, now.preview, now.quiet, now.game_tried, now.agent_in_quiet);
+        let bit = |l: LightLayer| 1u16 << (l as u16);
+        let on = now.layers.present().fold(0u16, |m, l| m | bit(l));
+        let full = now.layers.present().filter(|&l| fills(now.layers, l)).fold(0u16, |m, l| m | bit(l));
+        let key = (on, full, now.preview, now.quiet, now.game_tried, now.agent_in_quiet);
         if self.key == Some(key) {
             return None;
         }
         self.key = Some(key);
         let lights = lights(&self.order, now);
-        let shown: Vec<LightLayer> = lights.iter().filter(|l| l.hidden.is_none()).map(|l| l.light).collect();
-        for &light in &shown {
-            self.seen(light, now.ms);
+        // What shows, and the signals a light of the whole keyboard covers.
+        let noted: Vec<(LightLayer, Option<LightLayer>)> = lights
+            .iter()
+            .filter_map(|l| match l.hidden {
+                None => Some((l.light, None)),
+                Some(HiddenBy::Light { light: by }) if !l.light.whole() => Some((l.light, Some(by))),
+                Some(_) => None,
+            })
+            .collect();
+        for &(light, missed) in &noted {
+            self.seen(light, missed, now.ms);
         }
-        for r in self.recent.iter_mut().filter(|r| r.until_ms.is_none() && !shown.contains(&r.light)) {
-            r.until_ms = Some(now.ms);
+        for r in self.recent.iter_mut() {
+            if r.until_ms.is_none() && !noted.iter().any(|(l, _)| *l == r.light) {
+                r.until_ms = Some(now.ms);
+            }
         }
         let view = self.view(lights, now.preview);
         (view != self.told).then(|| {
@@ -245,16 +265,23 @@ impl Board {
         })
     }
 
-    /// `light` shows: the entry that is open goes on, one that ended just
-    /// before is opened again, else a new one goes on top.
-    fn seen(&mut self, light: LightLayer, now: f64) {
+    /// `light` shows, or is `missed` under another: the entry that is open
+    /// goes on (once it showed, it wasn't missed), one that ended just before
+    /// is opened again, else a new one goes on top.
+    fn seen(&mut self, light: LightLayer, missed: Option<LightLayer>, now: f64) {
         let about = self.about.iter().find(|(l, _)| *l == light).map(|(_, a)| a.clone());
         let last = self.recent.iter_mut().find(|r| r.light == light);
         if let Some(r) = last.filter(|r| r.about == about) {
             match r.until_ms {
-                None => return,
-                Some(until) if now - until < SAME_WITHIN_MS => {
+                None => {
+                    if missed.is_none() {
+                        r.missed = None;
+                    }
+                    return;
+                }
+                Some(until) if now - until < SAME_WITHIN_MS && r.missed.is_some() == missed.is_some() => {
                     r.until_ms = None;
+                    r.missed = missed;
                     return;
                 }
                 Some(_) => {}
@@ -265,13 +292,18 @@ impl Board {
                 r.until_ms = Some(now);
             }
         }
-        self.recent.insert(0, RecentLight { light, about, from_ms: now, until_ms: None });
+        self.recent.insert(0, RecentLight { light, about, from_ms: now, until_ms: None, missed });
         // The oldest that ended goes; one that still shows stays.
         while self.recent.len() > RECENT {
             let ended = self.recent.iter().rposition(|r| r.until_ms.is_some());
             self.recent.remove(ended.unwrap_or(self.recent.len() - 1));
         }
     }
+}
+
+/// Whether `light` fills the keyboard now.
+fn fills(layers: &Layers, light: LightLayer) -> bool {
+    light.whole() || layers.get(light).is_some_and(|f| f.colors.len() >= FILLS)
 }
 
 /// The lights that are on, from the top down, and what hides those that
@@ -300,7 +332,7 @@ fn lights(order: &LightOrder, now: Now<'_>) -> Vec<LightNow> {
                 }
                 by
             };
-            LightNow { light, hidden }
+            LightNow { light, full: fills(now.layers, light), hidden }
         })
         .collect()
 }
@@ -363,7 +395,8 @@ mod tests {
         b.set_order(LightOrder::of(&[Music, Nudges, Reminders, Alerts, Agent, Timer, Game, Gauges, Profile]));
         let s = b.update(now(&l, 20.0)).unwrap();
         assert!(!s.default_order);
-        assert_eq!(s.lights[0], LightNow { light: Music, hidden: None });
+        assert_eq!(s.lights[0], LightNow { light: Music, full: true, hidden: None });
+        assert!(!s.lights[1].full, "one key");
         assert_eq!(s.lights[1].hidden, Some(HiddenBy::Light { light: Music }));
         // A preview, and a game that wants quiet, are above any order.
         let s = b.update(Now { preview: Some(FeatureId::LightingEffect), ..now(&l, 30.0) }).unwrap();
@@ -372,6 +405,37 @@ mod tests {
         let s = b.update(quiet).unwrap();
         let hidden: Vec<_> = s.lights.iter().map(|x| (x.light, x.hidden)).collect();
         assert_eq!(hidden, [(Music, Some(HiddenBy::Game)), (Agent, None), (Gauges, Some(HiddenBy::Game))]);
+    }
+
+    /// The complaint this view answers: an agent's green over every key,
+    /// with the music on below.
+    #[test]
+    fn a_signal_on_every_key_fills_the_keyboard() {
+        let mut b = Board::new(LightOrder::default());
+        let mut l = layers(&[Music, Agent]);
+        assert!(!b.update(now(&l, 0.0)).unwrap().lights[0].full);
+        l.slot(Agent).as_mut().unwrap().colors = (0..98).map(|k| (k, [0, 200, 0])).collect();
+        let s = b.update(now(&l, 10.0)).expect("the same lights, but it fills the keyboard now");
+        assert_eq!(s.lights[0], LightNow { light: Agent, full: true, hidden: None });
+    }
+
+    #[test]
+    fn a_signal_under_the_music_is_kept_as_missed() {
+        let mut order = LightLayer::DEFAULT_ORDER.to_vec();
+        order.retain(|l| *l != Music);
+        order.insert(0, Music);
+        let mut b = Board::new(LightOrder::of(&order));
+        b.update(now(&layers(&[Music]), 0.0));
+        b.set_about(Nudges, Some("Drink water".into()));
+        b.update(now(&layers(&[Music, Nudges]), 1_000.0));
+        let s = b.update(now(&layers(&[Music]), 5_000.0)).unwrap();
+        let r = &s.recent[0];
+        assert_eq!((r.light, r.missed, r.until_ms), (Nudges, Some(Music), Some(5_000.0)));
+        // The music stops while it is on: it showed after all.
+        b.set_about(Nudges, Some("Stand up".into()));
+        b.update(now(&layers(&[Music, Nudges]), 10_000.0));
+        let s = b.update(now(&layers(&[Nudges]), 12_000.0)).unwrap();
+        assert_eq!((s.recent[0].about.as_deref(), s.recent[0].missed), (Some("Stand up"), None));
     }
 
     #[test]

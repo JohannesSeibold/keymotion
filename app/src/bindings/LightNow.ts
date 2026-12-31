@@ -7,6 +7,10 @@ import type { LightLayer } from "./LightLayer";
  */
 export type LightNow = { light: LightLayer, 
 /**
+ * It fills the keyboard now; else only some of its keys.
+ */
+full: boolean, 
+/**
  * `null`: it shows.
  */
 hidden: HiddenBy | null, };

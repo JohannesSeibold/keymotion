@@ -11,6 +11,10 @@ export type RecentLight = { light: LightLayer,
  */
 about: string | null, fromMs: number, 
 /**
- * `null`: it still shows.
+ * `null`: it is still on.
  */
-untilMs: number | null, };
+untilMs: number | null, 
+/**
+ * A signal that didn't show, and the light that covered it.
+ */
+missed: LightLayer | null, };

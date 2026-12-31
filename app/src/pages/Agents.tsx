@@ -40,6 +40,7 @@ import {
   agentDisconnect,
   agentDisconnectPlan,
   clearAgentLights,
+  agentName,
   followAgents,
   tryAgentLook,
   undoAgentChange,
@@ -72,15 +73,6 @@ function useSpan() {
     const [n, unit] = seconds % 3600 === 0 ? [seconds / 3600, "hour"] : seconds % 60 === 0 ? [seconds / 60, "minute"] : [seconds, "second"];
     return new Intl.NumberFormat(intlTag(locale), { style: "unit", unit, unitDisplay: "long" }).format(n);
   };
-}
-
-/** "claude-code:3f9a" → "Claude Code". */
-function sourceName(source: string, t: Translate) {
-  const base = source.split(":")[0] ?? source;
-  if (base === "claude-code") return "Claude Code";
-  if (base === "codex") return "Codex";
-  if (base === "cli") return t("ag.src.cli");
-  return base;
 }
 
 export function Agents() {
@@ -248,7 +240,7 @@ export function Agents() {
               key={x.source}
               lead={<NumberTile n={x.number} />}
               title={x.label ?? t("ag.sessions.unnamed")}
-              desc={[sourceName(x.source, t), x.number == null ? t("ag.sessions.noNumber") : null].filter(Boolean).join(" · ")}
+              desc={[agentName(x.source, t), x.number == null ? t("ag.sessions.noNumber") : null].filter(Boolean).join(" · ")}
             >
               {x.waiting && (
                 <span className="flex items-center gap-2 text-[13px]">
@@ -1245,7 +1237,7 @@ function LogRow({
   // Two sessions of one app are told apart by their project folder (or number).
   const session = sessions.find((x) => x.source === e.source);
   const tag = session?.label ?? (session?.number != null ? String(session.number) : null);
-  const who = tag ? `${sourceName(e.source, t)} (${tag})` : sourceName(e.source, t);
+  const who = tag ? `${agentName(e.source, t)} (${tag})` : agentName(e.source, t);
   const event = EVENT_OF(e.id);
   const settingsChange = e.changes.length > 0;
   const signal = event && (SIGNALS as string[]).includes(event) ? (event as SignalId) : null;

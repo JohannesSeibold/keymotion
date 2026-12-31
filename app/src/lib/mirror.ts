@@ -7,6 +7,10 @@ import { onMirror, setMirror } from "./ipc";
 import { rgbToHex, toLedColors, useLighting, type ColorMap, type LightingState } from "./lighting";
 import { useApp } from "./store";
 
+/** How many show the keyboard's colours now (the Overview, the menu's small
+ *  keyboard): the reading stops with the last of them. */
+let watching = 0;
+
 /**
  * Colours currently shown on the keyboard, read back about four times a
  * second while `enabled` and the window is on screen (not while the app
@@ -33,6 +37,7 @@ export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-f
     }
     let off: (() => void) | undefined;
     let alive = true;
+    watching += 1;
     onMirror((list) => {
       if (!alive) return;
       const map: ColorMap = {};
@@ -42,7 +47,8 @@ export function useMirror(wanted: boolean, protocol: KeyboardProtocol = "sonix-f
     return () => {
       alive = false;
       off?.();
-      setMirror(false).catch(console.error);
+      watching -= 1;
+      if (watching === 0) setMirror(false).catch(console.error);
     };
   }, [enabled]);
 

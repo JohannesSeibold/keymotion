@@ -17,6 +17,8 @@ import { KeyboardNotices } from "../components/KeyboardNotices";
 import { TrialCard } from "../components/TestGuide";
 import { FamilyNote } from "../components/FamilyNote";
 import { WaitingNote } from "../components/LackNote";
+import { useNow } from "../components/nowkeys/useNow";
+import { useNowPanel } from "../lib/nowPanel";
 import { useGuideInvite } from "../lib/aaGuide";
 import { isFamily } from "../lib/aaGuideRules";
 import { lacks } from "../lib/features";
@@ -155,6 +157,8 @@ export function Overview({ kb }: { kb: KeyboardInfo }) {
   // Without the key layout there is no drawing to show the light on.
   const live = usb && kb.hasCommandChannel && kb.features.includes("lighting") && !!kb.geometry;
   const mirror = useMirror(live, kb.protocol);
+  const now = useNow();
+  const showNow = useNowPanel((s) => s.show);
   const pressed = usePressedKeys(kb.geometry ?? null);
   const pressedClass = useMemo(() => Object.fromEntries([...pressed].map((l) => [l, "is-pressed"])), [pressed]);
   // Off when nothing but the indicator keys (Num Lock, Caps Lock, Fn) is lit,
@@ -251,7 +255,12 @@ export function Overview({ kb }: { kb: KeyboardInfo }) {
           <div className="dev-live">
             <span className="flex items-center gap-2" data-overview-live={live ? (onPress ? "on-press" : lightsOff ? "off" : "on") : "unavailable"}>
               <span className={`h-[7px] w-[7px] rounded-full ${live && mirror ? "bg-ok" : "bg-ink-3"}`} aria-hidden />
-              {lacks(kb, "gauges") && !isFamily(kb.modelId) ? t("lack.lights.title") : !live ? t("overview.kb.usbOnly") : onPress ? t("overview.kb.onPress") : lightsOff ? t("overview.kb.off") : t("overview.kb.live")}
+              {lacks(kb, "gauges") && !isFamily(kb.modelId) ? t("lack.lights.title") : !live ? t("overview.kb.usbOnly") : onPress ? t("overview.kb.onPress") : lightsOff ? t("overview.kb.off") : now?.main ? t("now.live", { name: now.said.name }) : t("overview.kb.live")}
+              {live && now?.main && (
+                <button type="button" className="link" onClick={showNow} data-now-open data-overview-why>
+                  {t("now.why")}
+                </button>
+              )}
             </span>
             <span>{t("overview.kb.press")}</span>
           </div>

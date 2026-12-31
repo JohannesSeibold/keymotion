@@ -802,7 +802,7 @@ impl Layers {
         .map(|(layer, _)| layer)
     }
 
-    fn get(&self, layer: LightLayer) -> Option<&LiveFrame> {
+    pub(crate) fn get(&self, layer: LightLayer) -> Option<&LiveFrame> {
         match layer {
             LightLayer::Profile => &self.profile,
             LightLayer::Gauges => &self.gauges,

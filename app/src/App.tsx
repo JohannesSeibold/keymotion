@@ -93,6 +93,8 @@ import { notePage } from "./lib/usage";
 import { usePageHeld } from "./lib/focus";
 import { Welcome } from "./pages/Welcome";
 import { finishIntro } from "./lib/intro";
+import { followOnKeys } from "./lib/onKeys";
+import { CoveredNote, PlaceRow } from "./components/nowkeys/PageNotes";
 
 function useBootstrap() {
   const setKeyboards = useApp((s) => s.setKeyboards);
@@ -110,6 +112,8 @@ function useBootstrap() {
       window.removeEventListener("focus", refreshLayout);
     };
   }, [setKeyboards, setEnv]);
+  // Who lights the keys now: every page says it.
+  useEffect(() => followOnKeys(), []);
   // List boxes as wide as their longest choice, whatever is chosen.
   useEffect(() => followSelectWidths(), []);
 }
@@ -485,8 +489,13 @@ export default function App() {
                   waits for the test guide. */}
               <PageTrialNote page={page} kb={kb} />
               <PageFamilyNote page={page} kb={kb} />
+              {/* Its light is on, but another one covers it. */}
+              <CoveredNote page={page} />
               {/* A page that fails to draw leaves the sidebar usable. */}
-              <ErrorBoundary>{content()}</ErrorBoundary>
+              <ErrorBoundary>
+                {content()}
+                <PlaceRow page={page} />
+              </ErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </main>
