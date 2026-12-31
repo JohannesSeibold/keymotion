@@ -545,6 +545,13 @@ test("a keyboard has the steps of what it offers", () => {
   );
 });
 
+test("a step the user said didn't work is the guide's again", () => {
+  // catch.rs leaves it out of `proven` then.
+  const all = ["lighting", "per-key-rgb", "keymap", "macros", "screen", "clock"];
+  const steps = stepsFor("ajazz-ak980-v2-pro", all, "ajazz-aa", ["live", "perKey", "screen", "clock"]);
+  assert.ok(steps.includes("effect"));
+});
+
 test("what owners already saw work is not a step; with only keys left, no card asks", () => {
   const all = ["lighting", "per-key-rgb", "keymap", "macros", "screen", "clock"];
   const proven = ["effect", "live", "perKey", "screen", "clock"];

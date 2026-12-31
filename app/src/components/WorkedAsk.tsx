@@ -1,12 +1,14 @@
 // After the first save of a kind that other owners' results opened on this
 // keyboard (trial.rs `to_ask`): one line, once, whether it went right. "No"
-// closes that way of writing here and offers a report; either answer is the
+// closes that way of writing here (or has Keymotion ask before the next save)
+// and offers a report; either answer is the
 // test guide's own, so the next owner of such a keyboard gains by it.
 
 import { useState } from "react";
 import type { UnlockStep } from "../bindings/UnlockStep";
 import { useT } from "../lib/i18n";
 import { trialAnswer } from "../lib/ipc";
+import { ratingTrouble } from "../lib/rating";
 import { useReport } from "../lib/report";
 import { useActiveKeyboard } from "../lib/store";
 
@@ -17,17 +19,19 @@ export function WorkedAsk({ step }: { step: UnlockStep }) {
   // The keyboard leaves `ask` with the answer; what was said stays.
   const [said, setSaid] = useState<"yes" | "no" | null>(null);
   const [about] = useState(kb);
+  const [closes] = useState(kb?.ask?.closes ?? true);
   const ask = kb?.ask;
   const answer = (yes: boolean) => {
     if (!ask) return;
     setSaid(yes ? "yes" : "no");
+    if (!yes) ratingTrouble();
     trialAnswer(ask.key, step, yes ? { result: "worked" } : { result: "failed", how: "other" }).catch((e) => console.error("answer not kept", e));
   };
   if (said === "yes") return <span data-worked-ask="yes">{t("ask.thanks")}</span>;
   if (said === "no") {
     return (
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1" data-worked-ask="no">
-        {t("ask.closed")}
+        {t(closes ? "ask.closed" : "ask.noted")}
         <button
           type="button"
           className="btn-subtle btn-sm"

@@ -8,4 +8,10 @@ export type TrialAsk = {
 /**
  * As [`TrialInfo::key`]: what the answers are kept under.
  */
-key: string, steps: Array<UnlockStep>, };
+key: string, steps: Array<UnlockStep>, 
+/**
+ * "No" locks the way of writing here until the guide opens it again.
+ * Else (a keyboard this project tried, on another firmware) Keymotion
+ * only asks before it saves this again.
+ */
+closes: boolean, };

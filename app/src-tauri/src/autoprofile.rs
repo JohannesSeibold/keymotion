@@ -711,8 +711,10 @@ impl AutoProfiles {
 
     fn send(&self, inner: &mut Inner, device: &DeviceHandle, frame: Option<LiveFrame>) {
         if frame != inner.sent {
-            let program = inner.active.as_ref().and_then(|a| a.because.clone());
-            let _ = device.send(Request::LightAbout(LightLayer::Profile, program));
+            if frame.is_some() {
+                let program = inner.active.as_ref().and_then(|a| a.because.clone());
+                let _ = device.send(Request::LightAbout(LightLayer::Profile, program));
+            }
             let _ = device.send(Request::SetLayer(LightLayer::Profile, frame.clone()));
             inner.sent = frame;
         }

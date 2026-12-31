@@ -410,6 +410,10 @@ pub struct TrialAsk {
     /// As [`TrialInfo::key`]: what the answers are kept under.
     pub key: String,
     pub steps: Vec<kb_features::UnlockStep>,
+    /// "No" locks the way of writing here until the guide opens it again.
+    /// Else (a keyboard this project tried, on another firmware) Keymotion
+    /// only asks before it saves this again.
+    pub closes: bool,
 }
 
 /// A keyboard on the cable nobody tried Keymotion with yet, or on a
@@ -427,7 +431,8 @@ pub struct TrialInfo {
     pub fingerprint: String,
     /// Ways of writing open: all of them unless the model is untested.
     pub open: Vec<kb_features::UnlockStep>,
-    /// Those open for everyone, because owners saw them work: nothing to try.
+    /// Those open because owners saw them work: nothing to try. Not one the
+    /// user said didn't work here: that one is the guide's again.
     pub proven: Vec<kb_features::UnlockStep>,
     /// Steps answered "Didn't work" on this keyboard.
     pub failed: Vec<kb_features::UnlockStep>,

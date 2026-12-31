@@ -2645,7 +2645,9 @@ impl Actor {
         let mut check = self.firmware_check()?;
         if let (Some(usb), Some(step)) = (&self.usb, step) {
             check.verified &= crate::trial::verified_steps(usb.mode).contains(&step);
-            check.verified |= crate::trial::proven(usb.model, usb.mode, self.usb_firmware).contains_key(&step);
+            let key = crate::trial::key(&usb.model.id, self.usb_firmware);
+            let kept = self.trials.keyboards.get(&key);
+            check.verified |= crate::trial::free(usb.model, usb.mode, self.usb_firmware, kept).contains(&step);
         }
         Some(check)
     }
@@ -3156,7 +3158,8 @@ impl Actor {
                 info.trial = crate::catch::trial_info(k.model, k.mode, k.firmware, &self.trials, trying);
                 let key = crate::trial::key(&k.model.id, k.firmware);
                 let steps = crate::trial::to_ask(k.model, k.mode, k.firmware, self.trials.keyboards.get(&key));
-                info.ask = (!steps.is_empty()).then_some(crate::dto::TrialAsk { key, steps });
+                info.ask =
+                    (!steps.is_empty()).then_some(crate::dto::TrialAsk { key, steps, closes: !k.model.tested() });
             }
             if k.connection == ConnectionKind::Dongle {
                 // Only what the keyboard behind it said: no older reading
@@ -4876,6 +4879,7 @@ mod tests {
             assert_eq!(trial.open, trial.proven);
             let ask = k.ask.expect("asked once, after the first save");
             assert_eq!((ask.key.as_str(), ask.steps.contains(&UnlockStep::Effect)), (trial.key.as_str(), true));
+            assert!(ask.closes);
             call(&mut a, |r| Request::ApplyEffect(settings(), FeatureId::LightingEffect, r)).unwrap();
             assert_eq!(sim.state().effect[0], 2);
             call(&mut a, Request::SyncClock).unwrap();
@@ -4898,6 +4902,9 @@ mod tests {
             assert!(!info(&a).ask.unwrap().steps.contains(&UnlockStep::Effect));
             let e = call(&mut a, |r| Request::ApplyEffect(settings(), FeatureId::LightingEffect, r)).unwrap_err();
             assert_eq!(e, "not tried on this keyboard yet: effect");
+            // The guide has that step again: it is the way back.
+            let trial = info(&a).trial.unwrap();
+            assert!(!trial.proven.contains(&UnlockStep::Effect) && trial.failed.contains(&UnlockStep::Effect));
         }
 
         #[test]

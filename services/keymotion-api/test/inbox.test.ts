@@ -302,6 +302,10 @@ describe("writing back to a reply", () => {
     expect(await postAnswers(env.DB, gh)).toBe(1);
     expect(await postAnswers(env.DB, gh)).toBe(0);
     expect(comments).toHaveLength(2);
+    // The same word to another question, later: said again, so it goes too.
+    const later = new Request("https://api.test/v1/answer", { method: "POST", headers: UA, body: JSON.stringify({ device: "KM-AAAA-0001", key: KEY, report: id, text: "All but Esc\n```\n@octocat" }) });
+    expect(await (await handle(later, env, new Date(Date.now() + 6 * 60_000))).json()).toEqual({ ok: true });
+    expect(await postAnswers(env.DB, gh)).toBe(1);
     expect(comments[1].issue).toBe(1);
     expect(comments[1].body).toContain(`### Answer to report #${id}\n`);
     expect(comments[1].body).toContain("````text\nAll but Esc\n```\n@octocat\n````");

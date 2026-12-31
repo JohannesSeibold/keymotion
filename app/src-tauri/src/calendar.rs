@@ -850,6 +850,9 @@ impl CalendarHandle {
         if frame != inner.reminder_sent {
             if frame.is_some() != inner.reminder_sent.is_some() {
                 tracing::debug!(on = frame.is_some(), "calendar reminder light");
+            }
+            // Before the light, never as it goes: that would end its entry.
+            if frame.is_some() && inner.reminder_sent.is_none() {
                 let _ = device.send(Request::LightAbout(LightLayer::Reminders, due.map(|e| e.title.clone())));
             }
             let _ = device.send(Request::SetLayer(

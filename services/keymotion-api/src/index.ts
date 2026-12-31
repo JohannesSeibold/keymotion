@@ -77,6 +77,9 @@ export const SURVEY_ANSWERS_PER_DAY = 5_000;
 export const ANSWERS_PER_DEVICE_PER_DAY = 10;
 export const ANSWERS_PER_HOUR = 200;
 export const ANSWERS_PER_DAY = 1_000;
+/** The same text again this soon is the app trying again after a lost
+ *  answer from here; later, it is said again ("Yes" to another question). */
+export const SAME_ANSWER_MINUTES = 5;
 
 const json = (body: unknown, status = 200, cache = "no-store"): Response =>
   new Response(JSON.stringify(body), {
@@ -266,7 +269,7 @@ export async function storeAnswer(db: D1Database, a: Answer, now: Date): Promise
     .bind(a.report, a.device, hash)
     .first<{ id: number }>();
   if (!report) return json({ ok: false, error: "no such report" }, 404);
-  const since = new Date(now.getTime() - SAME_REPORT_HOURS * 3600_000).toISOString();
+  const since = new Date(now.getTime() - SAME_ANSWER_MINUTES * 60_000).toISOString();
   const same = await db
     .prepare("SELECT 1 FROM answers WHERE report_id = ?1 AND body = ?2 AND created_at > ?3 LIMIT 1")
     .bind(a.report, a.text, since)

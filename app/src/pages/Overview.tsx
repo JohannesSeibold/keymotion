@@ -18,6 +18,8 @@ import { TrialCard } from "../components/TestGuide";
 import { FamilyNote } from "../components/FamilyNote";
 import { WaitingNote } from "../components/LackNote";
 import { useGuideInvite } from "../lib/aaGuide";
+import { isFamily } from "../lib/aaGuideRules";
+import { lacks } from "../lib/features";
 import { hidFromCode } from "../lib/hidCodes";
 import { connectionKey, listOf, modelTitle, percent, useAgo, useT } from "../lib/i18n";
 import { useMirror } from "../lib/mirror";
@@ -249,7 +251,7 @@ export function Overview({ kb }: { kb: KeyboardInfo }) {
           <div className="dev-live">
             <span className="flex items-center gap-2" data-overview-live={live ? (onPress ? "on-press" : lightsOff ? "off" : "on") : "unavailable"}>
               <span className={`h-[7px] w-[7px] rounded-full ${live && mirror ? "bg-ok" : "bg-ink-3"}`} aria-hidden />
-              {!live ? t("overview.kb.usbOnly") : onPress ? t("overview.kb.onPress") : lightsOff ? t("overview.kb.off") : t("overview.kb.live")}
+              {lacks(kb, "gauges") && !isFamily(kb.modelId) ? t("lack.lights.title") : !live ? t("overview.kb.usbOnly") : onPress ? t("overview.kb.onPress") : lightsOff ? t("overview.kb.off") : t("overview.kb.live")}
             </span>
             <span>{t("overview.kb.press")}</span>
           </div>
