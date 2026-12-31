@@ -714,16 +714,21 @@ fn classify_with(
     // The app writes to one keyboard, and to none while two are on the
     // cable. One nobody has tried does not take that away from one that was:
     // it waits, listed with those that are not driven, until it is alone.
-    // Nor from one that answers over its receiver (`radio`).
-    let on = |m: &InterfaceMatch<'static>, tried: bool| {
-        m.mode.kind == ConnectionKind::Usb && (m.model.tested() || kb_devices::proofs::any(m.model)) == tried
-    };
+    // Nor from one that answers over its receiver (`radio`). One other
+    // owners tried comes before one nobody did, and after one this project
+    // tried.
     let mut waiting: Vec<((u16, u16), Option<String>, &'static Model)> = Vec::new();
     let radio = radio
         && chosen
             .iter()
             .flatten()
             .any(|m| m.mode.kind == ConnectionKind::Dongle && m.model.tested() && m.role == InterfaceRole::Command);
+    let cable = |m: &InterfaceMatch<'static>| m.mode.kind == ConnectionKind::Usb;
+    let ours =
+        radio || chosen.iter().flatten().any(|m| cable(m) && m.model.tested() && m.role == InterfaceRole::Command);
+    let on = |m: &InterfaceMatch<'static>, tried: bool| {
+        cable(m) && (m.model.tested() || (!ours && kb_devices::proofs::any(m.model))) == tried
+    };
     if radio || chosen.iter().flatten().any(|m| on(m, true) && m.role == InterfaceRole::Command) {
         for ((iface, slot), status) in interfaces.iter().zip(&mut chosen).zip(&mut status) {
             if let Some(m) = slot.filter(|m| on(m, false)) {
@@ -1972,6 +1977,17 @@ mod tests {
         assert_eq!((found.keyboards.len(), found.keyboards[0].connection), (1, ConnectionKind::Dongle));
         assert_eq!(found.unknown[0].waiting, Some(m.name.as_str()));
         assert!(see(false).keyboards.iter().any(|k| k.model.id == m.id));
+        // One other owners tried waits beside this project's own too, and
+        // comes before one nobody did.
+        let ak820 =
+            [(0x0001, 0x0006), (0xFF13, 0x0001), (0xFF68, 0x0061)].map(|(p, u)| collection(0x800A, p, u, "AK820"));
+        let with = |other: Vec<HidInterface>| {
+            let both: Vec<HidInterface> = ak820.iter().cloned().chain(other).collect();
+            let found = classify(&both, &[], descriptors(FF13, FF68));
+            found.keyboards.iter().map(|k| k.model.id.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(with(ak980_pro().to_vec()), ["ajazz-ak980-pro"]);
+        assert_eq!(with(listed.to_vec()), ["ajazz-ak820-pro"]);
         // Without its command channel it can't be written to, and keeps no
         // place.
         let plain = ak980_pro().into_iter().filter(|i| i.usage_page < 0xFF00);

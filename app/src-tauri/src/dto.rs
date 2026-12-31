@@ -410,6 +410,10 @@ pub struct TrialAsk {
     /// As [`TrialInfo::key`]: what the answers are kept under.
     pub key: String,
     pub steps: Vec<kb_features::UnlockStep>,
+    /// "No" locks the way of writing here until the guide opens it again.
+    /// Else (a keyboard this project tried, on another firmware) Keymotion
+    /// only asks before it saves this again.
+    pub closes: bool,
 }
 
 /// A keyboard on the cable nobody tried Keymotion with yet, or on a
@@ -427,7 +431,8 @@ pub struct TrialInfo {
     pub fingerprint: String,
     /// Ways of writing open: all of them unless the model is untested.
     pub open: Vec<kb_features::UnlockStep>,
-    /// Those open for everyone, because owners saw them work: nothing to try.
+    /// Those open because owners saw them work: nothing to try. Not one the
+    /// user said didn't work here: that one is the guide's again.
     pub proven: Vec<kb_features::UnlockStep>,
     /// Steps answered "Didn't work" on this keyboard.
     pub failed: Vec<kb_features::UnlockStep>,
@@ -1096,6 +1101,9 @@ pub struct UiEnvironment {
     /// Windows 11 Mica backdrop is active behind the webview.
     pub mica: bool,
     pub os_build: u32,
+    /// Since when Keymotion's data is on this computer (ms), if Windows
+    /// says: the Store build asks for a rating only after a while.
+    pub data_since_ms: Option<f64>,
 }
 
 /// Running in the background (tray.rs).
@@ -1129,6 +1137,8 @@ pub enum WindowsPage {
     StoreUpdates,
     /// Settings › Apps › Installed apps.
     InstalledApps,
+    /// Microsoft Store: the window to rate Keymotion.
+    StoreReview,
 }
 
 /// The tray menu's words and the background notice, in the UI language.

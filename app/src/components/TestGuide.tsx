@@ -214,6 +214,8 @@ export function TrialCard({ kb }: { kb: KeyboardInfo }) {
   }
   if (!shown) return null;
   const c = untested(kb);
+  // Owners of keyboards like it opened some of it.
+  const some = !!kb.trial?.proven.length;
   const family = isFamily(kb.modelId);
   const choices = family && !!details?.choices.length;
   const model = modelTitle(t, kb.modelId, kb.modelName);
@@ -224,10 +226,10 @@ export function TrialCard({ kb }: { kb: KeyboardInfo }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 id="trial-card-title" className="text-[14px] font-semibold">
-          {family ? t("family.card.title") : c ? t("trial.c.title") : t("trial.b.title", { firmware: kb.firmware ?? "?" })}
+          {family ? t("family.card.title") : c ? t(some ? "trial.c.title.some" : "trial.c.title") : t("trial.b.title", { firmware: kb.firmware ?? "?" })}
         </h2>
         <p className="max-w-[80ch] text-[13px] text-ink-2" data-trial-card-body>
-          {family ? t("family.card.body", { model }) : c ? t("trial.c.body", { model }) : t("trial.b.body", { model, firmware: kb.firmware ?? "?" })}
+          {family ? t("family.card.body", { model }) : c ? t(some ? "trial.c.body.some" : "trial.c.body", { model }) : t("trial.b.body", { model, firmware: kb.firmware ?? "?" })}
         </p>
         {choices && <p className="max-w-[80ch] text-[13px]">{chooseLine(t, details.choices.length)}</p>}
         <div className="mt-2 flex flex-wrap gap-2">

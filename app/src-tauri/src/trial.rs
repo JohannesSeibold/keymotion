@@ -75,7 +75,12 @@ pub fn proven(model: &Model, mode: &ModeSpec, firmware: Option<u16>) -> BTreeMap
 
 /// [`proven`], without what this user said doesn't work on theirs. The very
 /// same keyboard stays open: their answer is then one of several.
-fn free(model: &Model, mode: &ModeSpec, firmware: Option<u16>, kept: Option<&KeyboardTrial>) -> BTreeSet<UnlockStep> {
+pub fn free(
+    model: &Model,
+    mode: &ModeSpec,
+    firmware: Option<u16>,
+    kept: Option<&KeyboardTrial>,
+) -> BTreeSet<UnlockStep> {
     let failed = |s: &UnlockStep| kept.is_some_and(|t| t.failed.contains_key(s));
     proven(model, mode, firmware)
         .into_iter()

@@ -22,7 +22,8 @@ fingerprint: string,
  */
 open: Array<UnlockStep>, 
 /**
- * Those open for everyone, because owners saw them work: nothing to try.
+ * Those open because owners saw them work: nothing to try. Not one the
+ * user said didn't work here: that one is the guide's again.
  */
 proven: Array<UnlockStep>, 
 /**

@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { explainError, type InlineError, type SaveOptions } from "../lib/errors";
 import { reportText } from "../lib/errorRules";
 import { useT } from "../lib/i18n";
+import { ratingSaved } from "../lib/rating";
 import type { UnlockStep } from "../bindings/UnlockStep";
 import { InfoBar } from "./controls";
 import { ErrorText } from "./ErrorText";
@@ -65,6 +66,7 @@ export function ActionBar({
     try {
       await onSave(opts);
       setStatus({ kind: "ok" });
+      ratingSaved();
     } catch (e) {
       const { message, raw, key } = explainError(e, t);
       setStatus(key === "err.stuckKey" ? { kind: "held", message } : { kind: "error", message, report: reportText(raw) });

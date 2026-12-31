@@ -114,7 +114,7 @@ describe("events", () => {
     expect(checkEvents({ v: 1, ...app, consent: "yes", events: [{ name: "connection", value: "bluetooth" }] }).ok).toBe(true);
     expect(checkEvents({ v: 1, ...app, consent: "yes", events: [{ name: "connection", value: "AK980 PRO-1" }] }).ok).toBe(false);
     // The inbox's counts (the app's tally::INBOX_EVENTS), with a message id.
-    for (const name of ["inbox.open", "inbox.action", "survey.answer"]) {
+    for (const name of ["inbox.open", "inbox.action", "survey.answer", "inbox.answer"]) {
       const r = checkEvents({ v: 1, ...app, consent: "yes", events: [{ name, value: "2026-12-15-tip-profiles" }] });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.events.length).toBe(1);
