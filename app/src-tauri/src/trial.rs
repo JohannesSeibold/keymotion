@@ -386,7 +386,8 @@ mod tests {
         NO_PROOFS.set(true);
         let v2 = model("ajazz-ak980-v2-pro");
         let mode = &v2.modes[0];
-        let open_steps = |standing, mode, kept| super::open_steps(standing, v2, mode, Some(0x0129), kept);
+        let open_steps =
+            |standing, mode, kept: Option<&KeyboardTrial>| super::open_steps(standing, v2, mode, Some(0x0129), kept);
         let k = key(&v2.id, Some(0x0129));
         let mut t = Trials::default();
         assert!(open_steps(Standing::Untested, mode, t.keyboards.get(&k)).is_empty(), "nothing open yet");
