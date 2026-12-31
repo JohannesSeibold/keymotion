@@ -1751,6 +1751,8 @@ impl Actor {
             let now = Instant::now();
             if now >= self.next_enumerate {
                 self.enumerate();
+                // What is said of an agent's light changes with time too.
+                self.tell_on_keys();
                 self.next_enumerate = Instant::now() + ENUMERATE_EVERY;
             }
             self.run_receiver_due(Instant::now());

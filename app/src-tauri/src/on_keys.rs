@@ -26,6 +26,9 @@ const SAME_SIGNAL_WITHIN_MS: f64 = 10_000.0;
 /// the eye. A wave over the smaller boards lights some 30 keys at once; a
 /// word, a number or a bar on the F row stays well below.
 const FILLS: usize = 30;
+/// A wave has more keys in the middle than at its ends: an agent's light that
+/// filled the keyboard still does this long after.
+const FILLED_FOR_MS: f64 = 3_000.0;
 /// The longest name kept with a light (a reminder's or a meeting's title).
 const ABOUT_MAX: usize = 80;
 
@@ -192,8 +195,8 @@ pub struct Board {
     order: LightOrder,
     /// What a light is about, said by its feature before it shows.
     about: Vec<(LightLayer, String)>,
-    /// The lights that filled the keyboard since they came on (bits by layer).
-    filled: u16,
+    /// When an agent's light last filled the keyboard.
+    agent_filled: Option<f64>,
     recent: Vec<RecentLight>,
     told: OnKeys,
 }
@@ -239,10 +242,15 @@ impl Board {
     pub fn update(&mut self, now: Now<'_>) -> Option<OnKeys> {
         let bit = |l: LightLayer| 1u16 << (l as u16);
         let on = now.layers.present().fold(0u16, |m, l| m | bit(l));
-        // A wave has more keys in the middle than at its ends: what filled
-        // the keyboard once does so until it goes.
-        self.filled = now.layers.present().filter(|&l| fills(now.layers, l)).fold(self.filled & on, |m, l| m | bit(l));
-        let full = self.filled;
+        let mut full = now.layers.present().filter(|&l| fills(now.layers, l)).fold(0u16, |m, l| m | bit(l));
+        let agent = bit(LightLayer::Agent);
+        if full & agent != 0 {
+            self.agent_filled = Some(now.ms);
+        } else if on & agent == 0 {
+            self.agent_filled = None;
+        } else if self.agent_filled.is_some_and(|at| now.ms - at < FILLED_FOR_MS) {
+            full |= agent;
+        }
         let key = (on, full, now.preview, now.quiet, now.game_tried, now.agent_in_quiet);
         if self.key == Some(key) {
             return None;
@@ -442,8 +450,12 @@ mod tests {
         // Its wave gets narrow at the edge: still the same light.
         l.slot(Agent).as_mut().unwrap().colors.truncate(3);
         assert!(b.update(now(&l, 20.0)).is_none());
-        b.update(now(&layers(&[Music]), 30.0));
-        assert!(!b.update(now(&layers(&[Music, Agent]), 40.0)).unwrap().lights[0].full, "a new one, on one key");
+        // A progress bar stays after the wave: the music is seen again.
+        assert!(!b.update(now(&l, 5_000.0)).unwrap().lights[0].full);
+        l.slot(Agent).as_mut().unwrap().colors = (0..98).map(|k| (k, [0, 200, 0])).collect();
+        b.update(now(&l, 6_000.0));
+        b.update(now(&layers(&[Music]), 6_030.0));
+        assert!(!b.update(now(&layers(&[Music, Agent]), 6_040.0)).unwrap().lights[0].full, "a new one, on one key");
     }
 
     /// An agent that finishes every few minutes: each has its own time.
